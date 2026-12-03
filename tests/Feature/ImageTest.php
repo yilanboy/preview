@@ -31,7 +31,7 @@ it('can save png image', function () {
 
 it('matches snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/snapshot.png';
+    $fixture = __DIR__.'/../Fixtures/images/snapshot.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -103,7 +103,7 @@ it('stacks title above description without overlap when they share a position', 
 
 it('fails snapshot when title color changes', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/snapshot.png';
+    $fixture = __DIR__.'/../Fixtures/images/snapshot.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -119,7 +119,7 @@ it('fails snapshot when title color changes', function () {
 
 it('fails snapshot when description color changes', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/snapshot.png';
+    $fixture = __DIR__.'/../Fixtures/images/snapshot.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -135,7 +135,7 @@ it('fails snapshot when description color changes', function () {
 
 it('fails snapshot when background color changes', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/snapshot.png';
+    $fixture = __DIR__.'/../Fixtures/images/snapshot.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -165,7 +165,7 @@ it('renders with a gradient background', function (GradientDirection $direction)
 
 it('renders with an image background', function (ImageFit $fit) {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $bg = __DIR__.'/../Fixtures/snapshot.png';
+    $bg = __DIR__.'/../Fixtures/images/snapshot.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -180,7 +180,7 @@ it('renders with an image background', function (ImageFit $fit) {
 
 it('renders with a semi-transparent image background', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $bg = __DIR__.'/../Fixtures/snapshot.png';
+    $bg = __DIR__.'/../Fixtures/images/snapshot.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -195,7 +195,7 @@ it('renders with a semi-transparent image background', function () {
 
 it('can render a webp image with a quality option', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.webp';
-    $fixture = __DIR__.'/../Fixtures/snapshot.webp';
+    $fixture = __DIR__.'/../Fixtures/images/snapshot.webp';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -217,7 +217,7 @@ it('can render a webp image with a quality option', function () {
 
 it('can render a jpeg image with a quality option', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.jpeg';
-    $fixture = __DIR__.'/../Fixtures/snapshot.jpeg';
+    $fixture = __DIR__.'/../Fixtures/images/snapshot.jpeg';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -239,7 +239,7 @@ it('can render a jpeg image with a quality option', function () {
 
 it('matches gradient-vertical snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/gradient-vertical.png';
+    $fixture = __DIR__.'/../Fixtures/images/gradient-vertical.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -259,7 +259,7 @@ it('matches gradient-vertical snapshot', function () {
 
 it('matches gradient-diagonal snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/gradient-diagonal.png';
+    $fixture = __DIR__.'/../Fixtures/images/gradient-diagonal.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -285,7 +285,7 @@ it('matches image-cover snapshot', function () {
         ->save($source);
 
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/image-cover.png';
+    $fixture = __DIR__.'/../Fixtures/images/image-cover.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -306,7 +306,7 @@ it('matches image-cover snapshot', function () {
 
 it('matches inter-font snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/inter-font.png';
+    $fixture = __DIR__.'/../Fixtures/images/inter-font.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -328,7 +328,7 @@ it('matches inter-font snapshot', function () {
 
 it('matches Japanese text snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/japanese-text.png';
+    $fixture = __DIR__.'/../Fixtures/images/japanese-text.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -352,7 +352,7 @@ it('matches Japanese text snapshot', function () {
 
 it('matches Simplified Chinese text snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/simplified-chinese-text.png';
+    $fixture = __DIR__.'/../Fixtures/images/simplified-chinese-text.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -372,7 +372,7 @@ it('matches Simplified Chinese text snapshot', function () {
 
 it('matches Traditional Chinese text snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/traditional-chinese-text.png';
+    $fixture = __DIR__.'/../Fixtures/images/traditional-chinese-text.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -392,7 +392,7 @@ it('matches Traditional Chinese text snapshot', function () {
 
 it('matches centered-text snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/centered-text.png';
+    $fixture = __DIR__.'/../Fixtures/images/centered-text.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -416,7 +416,7 @@ it('matches centered-text snapshot', function () {
 
 it('matches long-wrapping-text snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/long-wrapping-text.png';
+    $fixture = __DIR__.'/../Fixtures/images/long-wrapping-text.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -439,7 +439,7 @@ it('matches long-wrapping-text snapshot', function () {
 
 it('matches long-wrapping-text-loose snapshot', function () {
     $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-    $fixture = __DIR__.'/../Fixtures/long-wrapping-text-loose.png';
+    $fixture = __DIR__.'/../Fixtures/images/long-wrapping-text-loose.png';
 
     new Generator()
         ->size(Size::OpenGraph)
@@ -461,22 +461,27 @@ it('matches long-wrapping-text-loose snapshot', function () {
     unlink($actual);
 });
 
-it('renders with a custom font supplied as a file path', function () {
-    $actual = tempnam(sys_get_temp_dir(), 'preview_').'.png';
+it('renders with a custom font supplied as a file path', function (string $fontFile) {
+    $actual = sys_get_temp_dir().'/preview_'.bin2hex(random_bytes(4)).'.png';
 
-    new Generator()
-        ->size(Size::OpenGraph)
-        ->background(new Solid('#10b981'))
-        ->title(new TextBlock(text: 'Custom font', font: Font::Inter->path()))
-        ->save($actual);
+    try {
+        new Generator()
+            ->size(Size::OpenGraph)
+            ->background(new Solid('#10b981'))
+            ->title(new TextBlock(text: 'Custom font', font: __DIR__.'/../Fixtures/fonts/'.$fontFile))
+            ->save($actual);
 
-    expect(file_exists($actual))->toBeTrue()->and(filesize($actual))->toBeGreaterThan(0);
-
-    unlink($actual);
-});
+        expect(file_exists($actual))->toBeTrue()->and(filesize($actual))->toBeGreaterThan(0);
+    } finally {
+        @unlink($actual);
+    }
+})->with([
+    'TrueType (.ttf)' => ['inter-regular.ttf'],
+    'OpenType (.otf)' => ['inter-regular.otf'],
+]);
 
 it('saves in the requested format', function (Format $format, string $ext) {
-    $path = tempnam(sys_get_temp_dir(), 'preview_').".$ext";
+    $path = tempnam(sys_get_temp_dir(), 'preview_').".{$ext}";
 
     new Generator()
         ->format($format)

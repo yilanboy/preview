@@ -340,16 +340,14 @@ new TextBlock(
 );
 ```
 
-Only TrueType (`.ttf`) files are supported. OpenType (`.otf`) is rejected. A path is accepted only when **all** of
-the following hold:
+TrueType (`.ttf`) and OpenType (`.otf`) single-font files are supported (font collections such as `.ttc` are excluded). A path is accepted only when **all** of the following hold:
 
 - the file exists and is readable;
-- the extension is `.ttf` (case-insensitive);
-- the file's first 4 bytes are the TrueType `sfnt` header (`0x00010000`) — this is what rejects an `.otf` renamed to
-  `.ttf`, whose header is `OTTO`.
+- the file's first 4 bytes are a supported `sfnt` header (`0x00010000`, `OTTO`, or `true`);
+- GD (`imagettfbbox`) can load and measure the font without errors.
 
-If the path is not a valid TrueType font, the constructor throws an `InvalidInput` exception with the message
-`The font path is not a valid TrueType font file`. Validation runs in the constructor, so an invalid `TextBlock` can
+If the path is not a valid font file, the constructor throws an `InvalidInput` exception with the message
+`The font path is not a valid font file`. Validation runs in the constructor, so an invalid `TextBlock` can
 never exist — construction fails fast.
 
 > **Security:** the font path is read straight off disk and is treated as trusted input. It must come from you, the
@@ -448,7 +446,7 @@ composer check
 ### Snapshot Testing
 
 The image tests use snapshot testing: each test generates a PNG and compares it against a stored reference image in
-`tests/Fixtures/`. The comparison is tolerant rather than pixel-exact — it ignores anti-aliasing noise that differs
+`tests/Fixtures/images/`. The comparison is tolerant rather than pixel-exact — it ignores anti-aliasing noise that differs
 between macOS and Linux FreeType builds, while still catching real rendering changes (different text, color, or layout).
 
 When you make an intentional change to rendering output, regenerate the fixtures by setting the `UPDATE_SNAPSHOTS`
@@ -458,6 +456,6 @@ environment variable (any non-empty value other than `0` works):
 UPDATE_SNAPSHOTS=1 composer tests
 ```
 
-Each snapshot test detects the variable and overwrites its fixture in `tests/Fixtures/` with the freshly generated
+Each snapshot test detects the variable and overwrites its fixture in `tests/Fixtures/images/` with the freshly generated
 image. Always open the regenerated PNGs and confirm they look correct before committing — once a fixture is updated,
 it becomes the new source of truth.

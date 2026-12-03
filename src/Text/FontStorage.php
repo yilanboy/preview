@@ -96,9 +96,9 @@ final class FontStorage
         fclose($fp);
         fclose($out);
 
-        if (! FontValidator::isValidTtf($tempPath)) {
+        if (! FontValidator::isValidFont($tempPath)) {
             @unlink($tempPath);
-            throw new RenderFailure("Downloaded file for [{$font->value}] from {$url} is not a valid TrueType font");
+            throw new RenderFailure("Downloaded file for [{$font->value}] from {$url} is not a valid font");
         }
 
         if (! @rename($tempPath, $targetPath)) {

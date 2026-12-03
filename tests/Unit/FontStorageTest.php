@@ -58,26 +58,28 @@ it('downloads and caches a font successfully', function () {
     $storageDir = sys_get_temp_dir().'/preview-storage-mock-'.bin2hex(random_bytes(4));
     mkdir($remoteDir, 0777, true);
 
-    // Create a mock valid TTF in the remote directory
+    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
     $mockRemoteFont = $remoteDir.'/inter.ttf';
-    file_put_contents($mockRemoteFont, hex2bin('00010000').'valid-font-payload');
+    copy($fixtureFont, $mockRemoteFont);
 
     FontStorage::setStoragePath($storageDir);
     FontStorage::setBaseUrl($remoteDir);
 
-    $resolved = FontStorage::resolve(Font::Inter);
+    try {
+        $resolved = FontStorage::resolve(Font::Inter);
 
-    expect($resolved)
-        ->toBe($storageDir.'/inter.ttf')
-        ->and(file_exists($resolved))
-        ->toBeTrue()
-        ->and(file_get_contents($resolved))
-        ->toBe(hex2bin('00010000').'valid-font-payload');
-
-    unlink($mockRemoteFont);
-    rmdir($remoteDir);
-    unlink($resolved);
-    rmdir($storageDir);
+        expect($resolved)
+            ->toBe($storageDir.'/inter.ttf')
+            ->and(file_exists($resolved))
+            ->toBeTrue()
+            ->and(hash_file('sha256', $resolved))
+            ->toBe(hash_file('sha256', $fixtureFont));
+    } finally {
+        @unlink($mockRemoteFont);
+        @rmdir($remoteDir);
+        @unlink($storageDir.'/inter.ttf');
+        @rmdir($storageDir);
+    }
 });
 
 it('throws RenderFailure when download source fails', function () {
@@ -93,7 +95,7 @@ it('throws RenderFailure when download source fails', function () {
     }
 });
 
-it('throws RenderFailure and cleans up temporary file when downloaded file is not valid TTF', function () {
+it('throws RenderFailure and cleans up temporary file when downloaded file is not a valid font', function () {
     $remoteDir = sys_get_temp_dir().'/preview-remote-invalid-'.bin2hex(random_bytes(4));
     $storageDir = sys_get_temp_dir().'/preview-storage-invalid-'.bin2hex(random_bytes(4));
     mkdir($remoteDir, 0777, true);
@@ -106,7 +108,7 @@ it('throws RenderFailure and cleans up temporary file when downloaded file is no
     FontStorage::setBaseUrl($remoteDir);
 
     expect(fn () => FontStorage::resolve(Font::Inter))
-        ->toThrow(RenderFailure::class, 'is not a valid TrueType font')
+        ->toThrow(RenderFailure::class, 'is not a valid font')
         ->and(file_exists($storageDir.'/inter.ttf'))
         ->toBeFalse()
         ->and(glob($storageDir.'/*.tmp.*'))
@@ -115,4 +117,30 @@ it('throws RenderFailure and cleans up temporary file when downloaded file is no
     unlink($mockRemoteFont);
     rmdir($remoteDir);
     rmdir($storageDir);
+});
+
+it('throws RenderFailure and cleans up temporary file when downloaded font is truncated', function () {
+    $remoteDir = sys_get_temp_dir().'/preview-remote-trunc-'.bin2hex(random_bytes(4));
+    $storageDir = sys_get_temp_dir().'/preview-storage-trunc-'.bin2hex(random_bytes(4));
+    mkdir($remoteDir, 0777, true);
+
+    $mockRemoteFont = $remoteDir.'/inter.ttf';
+    $partial = file_get_contents(__DIR__.'/../Fixtures/fonts/inter-regular.ttf', length: 512);
+    file_put_contents($mockRemoteFont, $partial !== false ? $partial : '');
+
+    FontStorage::setStoragePath($storageDir);
+    FontStorage::setBaseUrl($remoteDir);
+
+    try {
+        expect(fn () => FontStorage::resolve(Font::Inter))
+            ->toThrow(RenderFailure::class, 'is not a valid font')
+            ->and(file_exists($storageDir.'/inter.ttf'))
+            ->toBeFalse()
+            ->and(glob($storageDir.'/*.tmp.*'))
+            ->toBeEmpty();
+    } finally {
+        @unlink($mockRemoteFont);
+        @rmdir($remoteDir);
+        @rmdir($storageDir);
+    }
 });

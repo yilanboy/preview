@@ -38,14 +38,22 @@ it('accepts an explicit vertical position', function () {
 });
 
 it('accepts a custom TrueType font path', function () {
-    $block = new TextBlock(text: 'Hello', font: Font::NotoSansTC->path());
+    $fontPath = __DIR__.'/../../Fixtures/fonts/inter-regular.ttf';
+    $block = new TextBlock(text: 'Hello', font: $fontPath);
 
-    expect($block->font)->toBe(Font::NotoSansTC->path());
+    expect($block->font)->toBe($fontPath);
 });
 
-it('throws when the custom font path is not a valid TrueType file', function () {
+it('accepts a custom OpenType font path', function () {
+    $fontPath = __DIR__.'/../../Fixtures/fonts/inter-regular.otf';
+    $block = new TextBlock(text: 'Hello', font: $fontPath);
+
+    expect($block->font)->toBe($fontPath);
+});
+
+it('throws when the custom font path is not a valid font file', function () {
     new TextBlock(text: 'Hello', font: '/no/such/font.ttf');
-})->throws(InvalidInput::class, 'The font path is not a valid TrueType font file');
+})->throws(InvalidInput::class, 'The font path is not a valid font file');
 
 it('accepts a custom integer font size', function () {
     $block = new TextBlock(text: 'Hello', fontSize: 42);

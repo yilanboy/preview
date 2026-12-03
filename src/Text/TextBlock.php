@@ -18,11 +18,11 @@ final readonly class TextBlock
      * @param  FontSize|int  $fontSize  A FontSize preset, or a custom size in
      *                                  pixels. Must be at least 1.
      * @param  Font|string  $font  A bundled Font, or a path to a custom font
-     *                             file. Only TrueType (.ttf) files are
-     *                             supported; OpenType (.otf) is rejected. The
-     *                             path is trusted: it must come from the
-     *                             developer, never from unsanitised end-user
-     *                             input, as it is read straight off disk.
+     *                             file. TrueType (.ttf) and OpenType (.otf)
+     *                             files are supported. The path is trusted: it
+     *                             must come from the developer, never from
+     *                             unsanitised end-user input, as it is read
+     *                             straight off disk.
      */
     public function __construct(
         public string $text,
@@ -45,8 +45,8 @@ final readonly class TextBlock
             throw new InvalidInput('Font size must be at least 1');
         }
 
-        if (! $font instanceof Font && ! FontValidator::isValidTtf($font)) {
-            throw new InvalidInput('The font path is not a valid TrueType font file');
+        if (! $font instanceof Font && ! FontValidator::isValidFont($font)) {
+            throw new InvalidInput('The font path is not a valid font file');
         }
     }
 
