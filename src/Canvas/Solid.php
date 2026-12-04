@@ -11,8 +11,9 @@ use Yilanboy\Preview\Exceptions\RenderFailure;
 
 final readonly class Solid implements Background
 {
-    public function __construct(public string $color)
-    {
+    public function __construct(
+        public string $color,
+    ) {
         if (! ColorConverter::isValidColor($color)) {
             throw new InvalidInput("Invalid color: {$color}");
         }

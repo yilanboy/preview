@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Canvas\Enums\Margin;
 use Yilanboy\Preview\Canvas\Enums\Size;
 use Yilanboy\Preview\Exceptions\InvalidInput;
@@ -12,8 +14,7 @@ it('applies a size preset', function () {
     $width = $reflection->getProperty('width')->getValue($generator);
     $height = $reflection->getProperty('height')->getValue($generator);
 
-    expect($width)->toBe(1080)
-        ->and($height)->toBe(1080);
+    expect($width)->toBe(1080)->and($height)->toBe(1080);
 });
 
 it('applies custom dimensions', function () {
@@ -23,8 +24,7 @@ it('applies custom dimensions', function () {
     $width = $reflection->getProperty('width')->getValue($generator);
     $height = $reflection->getProperty('height')->getValue($generator);
 
-    expect($width)->toBe(800)
-        ->and($height)->toBe(400);
+    expect($width)->toBe(800)->and($height)->toBe(400);
 });
 
 it('rejects dimensions below 1', function (int $width, int $height) {

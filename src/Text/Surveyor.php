@@ -51,7 +51,7 @@ final readonly class Surveyor
     {
         $fontPath = $block->fontPath();
         $fontSize = $block->fontSizePixels();
-        $maxWidth = $width - $margin * 2;
+        $maxWidth = $width - ($margin * 2);
 
         $lines = $this->wrapText(
             text: $block->text,
@@ -73,7 +73,7 @@ final readonly class Surveyor
         // the chosen multiplier. A multiplier of 1.0 reproduces single-line
         // spacing, so adjacent lines never overlap whatever the multiplier or font.
         $lineAdvance = (int) round($lineHeight * $block->lineHeight->multiplier());
-        $blockHeight = $height + $lineAdvance * (count($lines) - 1);
+        $blockHeight = $height + ($lineAdvance * (count($lines) - 1));
 
         return new MeasuredBlock(
             fontPath: $fontPath,
@@ -141,9 +141,10 @@ final readonly class Surveyor
     {
         $text = trim($raw);
 
-        $width = $text === $raw && $rawWidth !== null
-            ? $rawWidth
-            : $this->calculateLineWidth($text, $fontSize, $fontPath);
+        $width =
+            $text === $raw && $rawWidth !== null
+                ? $rawWidth
+                : $this->calculateLineWidth($text, $fontSize, $fontPath);
 
         return new MeasuredLine($text, $width);
     }
@@ -202,9 +203,9 @@ final readonly class Surveyor
                     $item->alignment,
                     $width,
                     $margin,
-                    $line->width
+                    $line->width,
                 ),
-                y: $top + $item->ascent + $i * $item->lineAdvance,
+                y: $top + $item->ascent + ($i * $item->lineAdvance),
                 text: $line->text,
                 fontSize: $item->fontSize,
                 fontPath: $item->fontPath,

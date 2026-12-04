@@ -51,14 +51,10 @@ final class Image implements Background
         $pct = (int) round($this->opacity * 100);
 
         match ($this->fit) {
-            ImageFit::Stretch => $this->stretch($image, $src, $width, $height,
-                $srcWidth, $srcHeight, $pct),
-            ImageFit::Cover => $this->cover($image, $src, $width, $height,
-                $srcWidth, $srcHeight, $pct),
-            ImageFit::Contain => $this->contain($image, $src, $width, $height,
-                $srcWidth, $srcHeight, $pct),
-            ImageFit::Tile => $this->tile($image, $src, $width, $height,
-                $srcWidth, $srcHeight, $pct),
+            ImageFit::Stretch => $this->stretch($image, $src, $width, $height, $srcWidth, $srcHeight, $pct),
+            ImageFit::Cover => $this->cover($image, $src, $width, $height, $srcWidth, $srcHeight, $pct),
+            ImageFit::Contain => $this->contain($image, $src, $width, $height, $srcWidth, $srcHeight, $pct),
+            ImageFit::Tile => $this->tile($image, $src, $width, $height, $srcWidth, $srcHeight, $pct),
         };
     }
 
@@ -94,10 +90,9 @@ final class Image implements Background
         int $dstHeight,
         int $srcWidth,
         int $srcHeight,
-        int $pct
+        int $pct,
     ): void {
-        $this->blendResized($dst, $src, 0, 0, $dstWidth, $dstHeight, $srcWidth,
-            $srcHeight, $pct);
+        $this->blendResized($dst, $src, 0, 0, $dstWidth, $dstHeight, $srcWidth, $srcHeight, $pct);
     }
 
     private function cover(
@@ -107,7 +102,7 @@ final class Image implements Background
         int $dstHeight,
         int $srcWidth,
         int $srcHeight,
-        int $pct
+        int $pct,
     ): void {
         $scale = max($dstWidth / $srcWidth, $dstHeight / $srcHeight);
         $newWidth = (int) round($srcWidth * $scale);
@@ -115,8 +110,7 @@ final class Image implements Background
         $offsetX = (int) round(($dstWidth - $newWidth) / 2);
         $offsetY = (int) round(($dstHeight - $newHeight) / 2);
 
-        $this->blendResized($dst, $src, $offsetX, $offsetY, $newWidth,
-            $newHeight, $srcWidth, $srcHeight, $pct);
+        $this->blendResized($dst, $src, $offsetX, $offsetY, $newWidth, $newHeight, $srcWidth, $srcHeight, $pct);
     }
 
     private function contain(
@@ -126,7 +120,7 @@ final class Image implements Background
         int $dstHeight,
         int $srcWidth,
         int $srcHeight,
-        int $pct
+        int $pct,
     ): void {
         $scale = min($dstWidth / $srcWidth, $dstHeight / $srcHeight);
         $newWidth = (int) round($srcWidth * $scale);
@@ -134,8 +128,7 @@ final class Image implements Background
         $offsetX = (int) round(($dstWidth - $newWidth) / 2);
         $offsetY = (int) round(($dstHeight - $newHeight) / 2);
 
-        $this->blendResized($dst, $src, $offsetX, $offsetY, $newWidth,
-            $newHeight, $srcWidth, $srcHeight, $pct);
+        $this->blendResized($dst, $src, $offsetX, $offsetY, $newWidth, $newHeight, $srcWidth, $srcHeight, $pct);
     }
 
     private function tile(
@@ -145,7 +138,7 @@ final class Image implements Background
         int $dstHeight,
         int $srcWidth,
         int $srcHeight,
-        int $pct
+        int $pct,
     ): void {
         for ($y = 0; $y < $dstHeight; $y += $srcHeight) {
             for ($x = 0; $x < $dstWidth; $x += $srcWidth) {
@@ -155,8 +148,7 @@ final class Image implements Background
                     continue;
                 }
 
-                imagecopymerge($dst, $src, $x, $y, 0, 0, $srcWidth, $srcHeight,
-                    $pct);
+                imagecopymerge($dst, $src, $x, $y, 0, 0, $srcWidth, $srcHeight, $pct);
             }
         }
     }
@@ -170,11 +162,10 @@ final class Image implements Background
         int $newHeight,
         int $srcWidth,
         int $srcHeight,
-        int $pct
+        int $pct,
     ): void {
         if ($pct === 100) {
-            imagecopyresampled($dst, $src, $dstX, $dstY, 0, 0, $newWidth,
-                $newHeight, $srcWidth, $srcHeight);
+            imagecopyresampled($dst, $src, $dstX, $dstY, 0, 0, $newWidth, $newHeight, $srcWidth, $srcHeight);
 
             return;
         }
@@ -189,9 +180,7 @@ final class Image implements Background
             throw new RenderFailure('Failed to allocate intermediate image buffer');
         }
 
-        imagecopyresampled($resized, $src, 0, 0, 0, 0, $newWidth, $newHeight,
-            $srcWidth, $srcHeight);
-        imagecopymerge($dst, $resized, $dstX, $dstY, 0, 0, $newWidth,
-            $newHeight, $pct);
+        imagecopyresampled($resized, $src, 0, 0, 0, 0, $newWidth, $newHeight, $srcWidth, $srcHeight);
+        imagecopymerge($dst, $resized, $dstX, $dstY, 0, 0, $newWidth, $newHeight, $pct);
     }
 }

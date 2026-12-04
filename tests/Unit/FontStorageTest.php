@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Exceptions\RenderFailure;
 use Yilanboy\Preview\Text\Enums\Font;
 use Yilanboy\Preview\Text\FontStorage;
@@ -65,9 +67,12 @@ it('downloads and caches a font successfully', function () {
 
     $resolved = FontStorage::resolve(Font::Inter);
 
-    expect($resolved)->toBe($storageDir.'/inter.ttf')
-        ->and(file_exists($resolved))->toBeTrue()
-        ->and(file_get_contents($resolved))->toBe(hex2bin('00010000').'valid-font-payload');
+    expect($resolved)
+        ->toBe($storageDir.'/inter.ttf')
+        ->and(file_exists($resolved))
+        ->toBeTrue()
+        ->and(file_get_contents($resolved))
+        ->toBe(hex2bin('00010000').'valid-font-payload');
 
     unlink($mockRemoteFont);
     rmdir($remoteDir);
@@ -102,8 +107,10 @@ it('throws RenderFailure and cleans up temporary file when downloaded file is no
 
     expect(fn () => FontStorage::resolve(Font::Inter))
         ->toThrow(RenderFailure::class, 'is not a valid TrueType font')
-        ->and(file_exists($storageDir.'/inter.ttf'))->toBeFalse()
-        ->and(glob($storageDir.'/*.tmp.*'))->toBeEmpty();
+        ->and(file_exists($storageDir.'/inter.ttf'))
+        ->toBeFalse()
+        ->and(glob($storageDir.'/*.tmp.*'))
+        ->toBeEmpty();
 
     unlink($mockRemoteFont);
     rmdir($remoteDir);

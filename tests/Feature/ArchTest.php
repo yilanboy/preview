@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Exceptions\InvalidInput;
 use Yilanboy\Preview\Exceptions\PreviewException;
 use Yilanboy\Preview\Exceptions\RenderFailure;

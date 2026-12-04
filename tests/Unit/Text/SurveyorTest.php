@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Text\Enums\Alignment;
 use Yilanboy\Preview\Text\Enums\Font;
 use Yilanboy\Preview\Text\Enums\LineHeight;
@@ -13,8 +15,7 @@ it('anchors a left-aligned block at the margin', function () {
         new TextBlock(text: 'Hello', alignment: Alignment::Left),
     ]);
 
-    expect($lines)->toHaveCount(1)
-        ->and($lines[0]->x)->toBe(60);
+    expect($lines)->toHaveCount(1)->and($lines[0]->x)->toBe(60);
 });
 
 it('right-aligns a line against the far margin', function () {
@@ -58,19 +59,16 @@ it('places a Top block one ascent below the margin', function () {
     expect($lines[0]->y)->toBe(60 + $ascent);
 });
 
-it('stacks the first block above the second when they share a position',
-    function (Position $position) {
-        $lines = new Surveyor()->place(1200, 630, 60, [
-            new TextBlock(text: 'My Blog', position: $position),
-            new TextBlock(text: 'A true master is an eternal student',
-                position: $position),
-        ]);
+it('stacks the first block above the second when they share a position', function (Position $position) {
+    $lines = new Surveyor()->place(1200, 630, 60, [
+        new TextBlock(text: 'My Blog', position: $position),
+        new TextBlock(text: 'A true master is an eternal student', position: $position),
+    ]);
 
-        // Lines are emitted top to bottom: [0] is the single-line title, [1] is the
-        // topmost description line. The title sits entirely above the description.
-        expect(count($lines))->toBeGreaterThanOrEqual(2)
-            ->and($lines[0]->y)->toBeLessThan($lines[1]->y);
-    })->with([Position::Top, Position::Center, Position::Bottom]);
+    // Lines are emitted top to bottom: [0] is the single-line title, [1] is the
+    // topmost description line. The title sits entirely above the description.
+    expect(count($lines))->toBeGreaterThanOrEqual(2)->and($lines[0]->y)->toBeLessThan($lines[1]->y);
+})->with([Position::Top, Position::Center, Position::Bottom]);
 
 it('steps each wrapped line down by the line advance', function () {
     $block = new TextBlock(
@@ -85,7 +83,8 @@ it('steps each wrapped line down by the line advance', function () {
 
     $metrics = new FontReader()->parseLineMetrics($block->fontPath());
     $scale = $fontSize / $metrics->unitsPerEm;
-    $lineHeight = (int) round($metrics->ascender * $scale)
+    $lineHeight =
+        (int) round($metrics->ascender * $scale)
         + (int) round(-$metrics->descender * $scale)
         + (int) round($metrics->lineGap * $scale);
     $advance = (int) round($lineHeight * LineHeight::Loose->multiplier());
@@ -137,14 +136,16 @@ it('splits long text into multiple trimmed lines', function () {
         maxWidth: 600,
     );
 
-    expect($lines)->toBeArray()
-        ->and(count($lines))->toBeGreaterThan(1);
+    expect($lines)->toBeArray()->and(count($lines))->toBeGreaterThan(1);
 
     foreach ($lines as $line) {
-        expect($line->text)->toBe(trim($line->text))
-            ->and($line->text)->not->toBe('')
-            ->and($line->width)->toBe($surveyor->calculateLineWidth($line->text,
-                50, $fontPath));
+        expect($line->text)
+            ->toBe(trim($line->text))
+            ->and($line->text)
+            ->not
+            ->toBe('')
+            ->and($line->width)
+            ->toBe($surveyor->calculateLineWidth($line->text, 50, $fontPath));
     }
 });
 
@@ -159,11 +160,16 @@ it('wraps text when containing manual newlines', function () {
         maxWidth: 1000,
     );
 
-    expect($lines)->toHaveCount(4)
-        ->and($lines[0]->text)->toBe('Line 1')
-        ->and($lines[1]->text)->toBe('Line 2')
-        ->and($lines[2]->text)->toBe('')
-        ->and($lines[3]->text)->toBe('Line 4');
+    expect($lines)
+        ->toHaveCount(4)
+        ->and($lines[0]->text)
+        ->toBe('Line 1')
+        ->and($lines[1]->text)
+        ->toBe('Line 2')
+        ->and($lines[2]->text)
+        ->toBe('')
+        ->and($lines[3]->text)
+        ->toBe('Line 4');
 });
 
 it('wraps text when containing CRLF newlines', function () {
@@ -177,9 +183,14 @@ it('wraps text when containing CRLF newlines', function () {
         maxWidth: 1000,
     );
 
-    expect($lines)->toHaveCount(4)
-        ->and($lines[0]->text)->toBe('Line 1')
-        ->and($lines[1]->text)->toBe('Line 2')
-        ->and($lines[2]->text)->toBe('')
-        ->and($lines[3]->text)->toBe('Line 4');
+    expect($lines)
+        ->toHaveCount(4)
+        ->and($lines[0]->text)
+        ->toBe('Line 1')
+        ->and($lines[1]->text)
+        ->toBe('Line 2')
+        ->and($lines[2]->text)
+        ->toBe('')
+        ->and($lines[3]->text)
+        ->toBe('Line 4');
 });

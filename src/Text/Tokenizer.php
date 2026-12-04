@@ -6,14 +6,19 @@ namespace Yilanboy\Preview\Text;
 
 final readonly class Tokenizer
 {
+    private const string CJK = '\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Bopomofo}';
+
+    private const string REGEX = '/(?:(?!['.self::CJK.'])\w\p{M}*)+|\s|\X/u';
+
     /**
      * Tokenize a string into the smallest units at which a line may wrap.
      *
      * Each token is one unbreakable chunk for wrapText():
-     *  - Latin letters and digits group into whole words (wrap between words).
-     *  - Chinese, Japanese (Kanji, Hiragana, Katakana) split per character,
-     *    since these scripts may wrap between any two characters.
-     *  - Whitespace and other symbols each become a single token.
+     *  - Non-CJK word characters (Latin, accented letters, Cyrillic, digits, underscores)
+     *    group into whole words (wrap between words).
+     *  - CJK scripts (Han, Hiragana, Katakana, Hangul, Bopomofo) split per grapheme
+     *    cluster, since these scripts may wrap between any two characters.
+     *  - Whitespace and other grapheme clusters (punctuation, emoji) each become a single token.
      *
      * @return array<string>
      */
@@ -25,8 +30,7 @@ final readonly class Tokenizer
 
         $matches = null;
 
-        preg_match_all('/[\p{Han}\p{Hiragana}\p{Katakana}]|[a-zA-Z0-9]+|\s|[^\p{Han}\p{Hiragana}\p{Katakana}\s\w]/u',
-            $input, $matches);
+        preg_match_all(self::REGEX, $input, $matches);
 
         return $matches[0];
     }

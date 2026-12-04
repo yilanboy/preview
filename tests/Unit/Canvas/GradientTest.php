@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Canvas\Enums\GradientDirection;
 use Yilanboy\Preview\Canvas\Gradient;
 use Yilanboy\Preview\Exceptions\InvalidInput;
@@ -13,9 +15,12 @@ it('defaults to vertical direction', function () {
 it('stores from, to, and direction', function () {
     $gradient = new Gradient('red', 'blue', GradientDirection::Diagonal);
 
-    expect($gradient->from)->toBe('red')
-        ->and($gradient->to)->toBe('blue')
-        ->and($gradient->direction)->toBe(GradientDirection::Diagonal);
+    expect($gradient->from)
+        ->toBe('red')
+        ->and($gradient->to)
+        ->toBe('blue')
+        ->and($gradient->direction)
+        ->toBe(GradientDirection::Diagonal);
 });
 
 it('throws when the from color is invalid', function () {

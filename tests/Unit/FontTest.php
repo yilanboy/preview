@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Text\Enums\Font;
 use Yilanboy\Preview\Text\FontStorage;
 

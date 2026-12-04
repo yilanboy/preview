@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Canvas\Solid;
 use Yilanboy\Preview\Exceptions\InvalidInput;
 

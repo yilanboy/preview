@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Exceptions\InvalidInput;
 use Yilanboy\Preview\Text\Enums\Alignment;
 use Yilanboy\Preview\Text\Enums\Font;
@@ -15,12 +17,18 @@ it('throws when text is empty', function () {
 it('uses sensible defaults when only text is provided', function () {
     $block = new TextBlock(text: 'Hello');
 
-    expect($block->color)->toBe('#030712')
-        ->and($block->fontSize)->toBe(FontSize::Medium)
-        ->and($block->font)->toBe(Font::NotoSansTC)
-        ->and($block->alignment)->toBe(Alignment::Left)
-        ->and($block->lineHeight)->toBe(LineHeight::Normal)
-        ->and($block->position)->toBe(Position::Center);
+    expect($block->color)
+        ->toBe('#030712')
+        ->and($block->fontSize)
+        ->toBe(FontSize::Medium)
+        ->and($block->font)
+        ->toBe(Font::NotoSansTC)
+        ->and($block->alignment)
+        ->toBe(Alignment::Left)
+        ->and($block->lineHeight)
+        ->toBe(LineHeight::Normal)
+        ->and($block->position)
+        ->toBe(Position::Center);
 });
 
 it('accepts an explicit vertical position', function () {

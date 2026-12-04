@@ -62,8 +62,7 @@ final class ColorConverter
      */
     public static function nameToHex(string $word): string
     {
-        return self::NAMES[strtolower($word)]
-            ?? throw new InvalidInput('Invalid color name');
+        return self::NAMES[strtolower($word)] ?? throw new InvalidInput('Invalid color name');
     }
 
     /**

@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Canvas\Enums\ImageFit;
 use Yilanboy\Preview\Canvas\Image;
 use Yilanboy\Preview\Exceptions\InvalidInput;
@@ -30,16 +32,14 @@ it('stores path and fit', function () {
     $fixture = __DIR__.'/../../Fixtures/snapshot.png';
     $bg = new Image($fixture, ImageFit::Tile);
 
-    expect($bg->path)->toBe($fixture)
-        ->and($bg->fit)->toBe(ImageFit::Tile);
+    expect($bg->path)->toBe($fixture)->and($bg->fit)->toBe(ImageFit::Tile);
 });
 
 it('defaults opacity to 1.0 and tint to #000000', function () {
     $fixture = __DIR__.'/../../Fixtures/snapshot.png';
     $bg = new Image($fixture);
 
-    expect($bg->opacity)->toBe(1.0)
-        ->and($bg->tint)->toBe('#000000');
+    expect($bg->opacity)->toBe(1.0)->and($bg->tint)->toBe('#000000');
 });
 
 it('throws when opacity is below 0', function () {

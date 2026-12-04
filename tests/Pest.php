@@ -1,39 +1,41 @@
 <?php
 
+declare(strict_types=1);
+
 /*
-|--------------------------------------------------------------------------
-| Test Case
-|--------------------------------------------------------------------------
-|
-| The closure you provide to your test functions is always bound to a specific PHPUnit test
-| case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
-| need to change it using the "pest()" function to bind a different classes or traits.
-|
-*/
+ |--------------------------------------------------------------------------
+ | Test Case
+ |--------------------------------------------------------------------------
+ |
+ | The closure you provide to your test functions is always bound to a specific PHPUnit test
+ | case class. By default, that class is "PHPUnit\Framework\TestCase". Of course, you may
+ | need to change it using the "pest()" function to bind a different classes or traits.
+ |
+ */
 
 // pest()->extend(Tests\TestCase::class)->in('Feature');
 
 /*
-|--------------------------------------------------------------------------
-| Expectations
-|--------------------------------------------------------------------------
-|
-| When you're writing tests, you often need to check that values meet certain conditions. The
-| "expect()" function gives you access to a set of "expectations" methods that you can use
-| to assert different things. Of course, you may extend the Expectation API at any time.
-|
-*/
+ |--------------------------------------------------------------------------
+ | Expectations
+ |--------------------------------------------------------------------------
+ |
+ | When you're writing tests, you often need to check that values meet certain conditions. The
+ | "expect()" function gives you access to a set of "expectations" methods that you can use
+ | to assert different things. Of course, you may extend the Expectation API at any time.
+ |
+ */
 
 /*
-|--------------------------------------------------------------------------
-| Functions
-|--------------------------------------------------------------------------
-|
-| While Pest is very powerful out-of-the-box, you may have some testing code specific to your
-| project that you don't want to repeat in every file. Here you can also expose helpers as
-| global functions to help you to reduce the number of lines of code in your test files.
-|
-*/
+ |--------------------------------------------------------------------------
+ | Functions
+ |--------------------------------------------------------------------------
+ |
+ | While Pest is very powerful out-of-the-box, you may have some testing code specific to your
+ | project that you don't want to repeat in every file. Here you can also expose helpers as
+ | global functions to help you to reduce the number of lines of code in your test files.
+ |
+ */
 
 function imagesMatch(
     string $actualPath,
@@ -82,20 +84,21 @@ function imagesMatch(
     }
 
     $clustered = 0;
-    for ($y = 1; $y < $height - 1; $y++) {
+    for ($y = 1; $y < ($height - 1); $y++) {
         $row = $y * $width;
-        for ($x = 1; $x < $width - 1; $x++) {
+        for ($x = 1; $x < ($width - 1); $x++) {
             if (! $mask[$row + $x]) {
                 continue;
             }
 
-            $n = $mask[$row - $width + $x - 1]  // Top-left
-                + $mask[$row - $width + $x]     // Top
+            $n =
+                $mask[$row - $width + $x - 1] // Top-left
+                + $mask[$row - $width + $x] // Top
                 + $mask[$row - $width + $x + 1] // Top-right
-                + $mask[$row + $x - 1]          // Left
-                + $mask[$row + $x + 1]          // Right
+                + $mask[$row + $x - 1] // Left
+                + $mask[$row + $x + 1] // Right
                 + $mask[$row + $width + $x - 1] // Bottom-left
-                + $mask[$row + $width + $x]     // Bottom
+                + $mask[$row + $width + $x] // Bottom
                 + $mask[$row + $width + $x + 1]; // Bottom-right
 
             if ($n >= $minClusterNeighbors) {

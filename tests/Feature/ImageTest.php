@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Canvas\Enums\Format;
 use Yilanboy\Preview\Canvas\Enums\GradientDirection;
 use Yilanboy\Preview\Canvas\Enums\ImageFit;
@@ -91,8 +93,10 @@ it('stacks title above description without overlap when they share a position', 
 
     // No row contains both glyph colors, and the title band sits entirely
     // above the description band.
-    expect(array_intersect_key($titleRows, $descriptionRows))->toBeEmpty()
-        ->and(max(array_keys($titleRows)))->toBeLessThan(min(array_keys($descriptionRows)));
+    expect(array_intersect_key($titleRows, $descriptionRows))
+        ->toBeEmpty()
+        ->and(max(array_keys($titleRows)))
+        ->toBeLessThan(min(array_keys($descriptionRows)));
 
     unlink($actual);
 })->with([Position::Top, Position::Center, Position::Bottom]);
@@ -154,8 +158,7 @@ it('renders with a gradient background', function (GradientDirection $direction)
         ->title(new TextBlock(text: 'Gradient', color: 'white'))
         ->save($actual);
 
-    expect(file_exists($actual))->toBeTrue()
-        ->and(filesize($actual))->toBeGreaterThan(0);
+    expect(file_exists($actual))->toBeTrue()->and(filesize($actual))->toBeGreaterThan(0);
 
     unlink($actual);
 })->with(GradientDirection::cases());
@@ -170,8 +173,7 @@ it('renders with an image background', function (ImageFit $fit) {
         ->title(new TextBlock(text: 'Image bg', color: 'white'))
         ->save($actual);
 
-    expect(file_exists($actual))->toBeTrue()
-        ->and(filesize($actual))->toBeGreaterThan(0);
+    expect(file_exists($actual))->toBeTrue()->and(filesize($actual))->toBeGreaterThan(0);
 
     unlink($actual);
 })->with(ImageFit::cases());
@@ -186,8 +188,7 @@ it('renders with a semi-transparent image background', function () {
         ->title(new TextBlock(text: 'Dimmed', color: 'white'))
         ->save($actual);
 
-    expect(file_exists($actual))->toBeTrue()
-        ->and(filesize($actual))->toBeGreaterThan(0);
+    expect(file_exists($actual))->toBeTrue()->and(filesize($actual))->toBeGreaterThan(0);
 
     unlink($actual);
 });
@@ -333,8 +334,11 @@ it('matches Japanese text snapshot', function () {
         ->size(Size::OpenGraph)
         ->background(new Solid('#10b981'))
         ->title(new TextBlock(text: '私のブログ', font: Font::NotoSansJP))
-        ->description(new TextBlock(text: '真のマスターは、永遠に学徒の心をもつ', color: 'white',
-            font: Font::NotoSansJP))
+        ->description(new TextBlock(
+            text: '真のマスターは、永遠に学徒の心をもつ',
+            color: 'white',
+            font: Font::NotoSansJP,
+        ))
         ->save($actual);
 
     if (getenv('UPDATE_SNAPSHOTS') || ! file_exists($fixture)) {
@@ -466,8 +470,7 @@ it('renders with a custom font supplied as a file path', function () {
         ->title(new TextBlock(text: 'Custom font', font: Font::Inter->path()))
         ->save($actual);
 
-    expect(file_exists($actual))->toBeTrue()
-        ->and(filesize($actual))->toBeGreaterThan(0);
+    expect(file_exists($actual))->toBeTrue()->and(filesize($actual))->toBeGreaterThan(0);
 
     unlink($actual);
 });
@@ -481,10 +484,9 @@ it('saves in the requested format', function (Format $format, string $ext) {
         ->title(new TextBlock(text: 'My Blog'))
         ->save($path);
 
-    expect(filesize($path))->toBeGreaterThan(0)
-        ->and(mime_content_type($path))->toBe($format->mimeType());
+    expect(filesize($path))->toBeGreaterThan(0)->and(mime_content_type($path))->toBe($format->mimeType());
 })->with([
-    [Format::PNG, 'png'],
+    [Format::PNG,  'png'],
     [Format::JPEG, 'jpg'],
     [Format::WEBP, 'webp'],
 ]);
@@ -513,9 +515,13 @@ it('can return the image bytes', function (Format $format) {
         ->title(new TextBlock(text: 'Return bytes'))
         ->bytes();
 
-    expect($bytes)->toBeString()
-        ->and($bytes)->not->toBeEmpty()
-        ->and(new finfo(FILEINFO_MIME_TYPE)->buffer($bytes))->toBe($format->mimeType());
+    expect($bytes)
+        ->toBeString()
+        ->and($bytes)
+        ->not
+        ->toBeEmpty()
+        ->and(new finfo(FILEINFO_MIME_TYPE)->buffer($bytes))
+        ->toBe($format->mimeType());
 })->with([
     Format::PNG,
     Format::JPEG,

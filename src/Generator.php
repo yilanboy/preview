@@ -38,7 +38,7 @@ final class Generator
     public function __construct(
         private Background $background = new Solid(color: '#f9fafb'),
         private readonly Surveyor $surveyor = new Surveyor,
-        private readonly Writer $writer = new Writer
+        private readonly Writer $writer = new Writer,
     ) {
         $this->size(Size::OpenGraph);
     }
@@ -146,8 +146,7 @@ final class Generator
         // remove empty text blocks
         $blocks = array_filter([$this->title, $this->description]);
 
-        $lines = $this->surveyor->place($this->width, $this->height,
-            $this->margin->value, $blocks);
+        $lines = $this->surveyor->place($this->width, $this->height, $this->margin->value, $blocks);
 
         foreach ($lines as $line) {
             $this->writer->stamp($image, $line);

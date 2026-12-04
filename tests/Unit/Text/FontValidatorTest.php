@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 use Yilanboy\Preview\Text\FontValidator;
 
 it('accepts a real TrueType font file', function () {

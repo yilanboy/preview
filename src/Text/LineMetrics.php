@@ -14,6 +14,6 @@ final readonly class LineMetrics
         public int $unitsPerEm,
         public int $ascender,
         public int $descender,
-        public int $lineGap
+        public int $lineGap,
     ) {}
 }

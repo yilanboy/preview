@@ -83,8 +83,7 @@ Route::get('/posts/{post}/og.png', function (Post $post) {
 Then reference the route in your page's `<head>` so social platforms pick it up:
 
 ```html
-
-<meta property="og:image" content="{{ route('posts.og', $post) }}">
+<meta property="og:image" content="{{ route('posts.og', $post) }}" />
 ```
 
 **Or generate it once, ahead of time.** If you'd rather not render on every request, build the image
@@ -112,7 +111,7 @@ $generator->size(Size::Square);
 ```
 
 | Preset      | Dimensions  | Where it's used                       |
-|-------------|-------------|---------------------------------------|
+| ----------- | ----------- | ------------------------------------- |
 | `OpenGraph` | 1200 × 630  | Facebook, generic Open Graph previews |
 | `Square`    | 1080 × 1080 | Instagram, LinkedIn square posts      |
 | `Landscape` | 1920 × 1080 | 16:9 landscape, slide / hero images   |
@@ -137,7 +136,7 @@ $generator->margin(Margin::Large);
 ```
 
 | Preset       | Pixels |
-|--------------|--------|
+| ------------ | ------ |
 | `None`       | 0      |
 | `Small`      | 30     |
 | `Medium`     | 60     |
@@ -217,7 +216,7 @@ $custom = new TextBlock(text: 'Hello', fontSize: 42);
 Available customization enums live under `Yilanboy\Preview\Text\Enums`:
 
 | Enum         | Cases                                                                                                                                                                                                                                     |
-|--------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
+| ------------ | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `Font`       | `Inter` · `InterMedium` · `Roboto` · `RobotoMedium` · `JetBrainsMono` · `JetBrainsMonoMedium` · `NotoSans` · `NotoSansMedium` · `NotoSansSC` · `NotoSansSCMedium` · `NotoSansTC` · `NotoSansTCMedium` · `NotoSansJP` · `NotoSansJPMedium` |
 | `FontSize`   | `ExtraSmall` (24) · `Small` (32) · `Medium` (50) · `Large` (64) · `ExtraLarge` (80) · `Huge` (100)                                                                                                                                        |
 | `Alignment`  | `Left` · `Center` · `Right`                                                                                                                                                                                                               |
@@ -230,8 +229,8 @@ Instead, fonts are downloaded on demand upon first use and cached locally.
 
 > [!NOTE]
 > **First-use Network Requirement**: When you render text with a font for the first time, the library downloads the
-`.ttf` file from the remote CDN. Once downloaded, subsequent renders load the font directly from the local cache with
-zero network overhead.
+> `.ttf` file from the remote CDN. Once downloaded, subsequent renders load the font directly from the local cache with
+> zero network overhead.
 
 All 14 font presets are static TrueType instances released under SIL OFL, with separate files per weight because GD
 cannot select a weight from a variable font: each family provides a Regular (400) and a Medium (500) variant (the
@@ -242,7 +241,7 @@ cannot select a weight from a variable font: each family provides a Regular (400
 - `NotoSansJP`: Latin + Japanese
 - `NotoSans`, `Inter`, `Roboto`, `JetBrainsMono`: Latin-only
 
-> Currently, the text supports English, Chinese (Traditional and Simplified), and Japanese.
+> Currently, the text supports English, Chinese (Traditional and Simplified), Japanese, and Korean.
 
 #### Configuring Font Storage Path
 
@@ -322,7 +321,7 @@ $generator->description(new TextBlock(
 ```
 
 | Preset    | Multiplier |
-|-----------|------------|
+| --------- | ---------- |
 | `Snug`    | 1.15×      |
 | `Normal`  | 1.3×       |
 | `Relaxed` | 1.5×       |
