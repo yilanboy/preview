@@ -38,25 +38,120 @@ final class FontStorage
 
     public static function resolve(Font $font): string
     {
-        $targetPath = self::getStoragePath().'/'.$font->value;
+        $dir = self::getStoragePath();
+        $targetPath = $dir.'/'.$font->value;
 
         if (is_file($targetPath)) {
             return $targetPath;
         }
 
-        return self::download($font);
+        self::ensureDirectory($dir);
+
+        return self::withLock($targetPath.'.lock', static function () use ($font, $targetPath): string {
+            clearstatcache(true, $targetPath);
+
+            if (is_file($targetPath)) {
+                return $targetPath;
+            }
+
+            return self::fetchAndSave($font, $targetPath);
+        });
     }
 
     public static function download(Font $font): string
     {
         $dir = self::getStoragePath();
+        self::ensureDirectory($dir);
+
+        $targetPath = $dir.'/'.$font->value;
+
+        return self::withLock(
+            $targetPath.'.lock',
+            static fn (): string => self::fetchAndSave($font, $targetPath),
+        );
+    }
+
+    public static function downloadAll(): void
+    {
+        foreach (Font::cases() as $font) {
+            self::download($font);
+        }
+    }
+
+    public static function reset(): void
+    {
+        self::$storagePath = null;
+        self::$baseUrl = null;
+    }
+
+    private static function ensureDirectory(string $dir): void
+    {
         $dirReady = is_dir($dir) || self::invokeQuietly(static fn (): bool => mkdir($dir, 0o777, true)) || is_dir($dir);
 
         if (! $dirReady) {
             throw new RenderFailure("Failed to create font directory: {$dir}");
         }
+    }
 
-        $targetPath = $dir.'/'.$font->value;
+    /**
+     * Execute a callback while holding an exclusive per-font file lock.
+     * Verifies the locked descriptor still matches the path's inode so
+     * unlinking on release cannot cause two processes to lock different inodes.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    private static function withLock(string $lockPath, callable $callback): mixed
+    {
+        while (true) {
+            $lock = self::invokeQuietly(static fn () => fopen($lockPath, 'c'));
+
+            if ($lock === false) {
+                throw new RenderFailure("Failed to open lock file: {$lockPath}");
+            }
+
+            if (! flock($lock, LOCK_EX)) {
+                fclose($lock);
+
+                throw new RenderFailure("Failed to acquire lock: {$lockPath}");
+            }
+
+            $fdStat = fstat($lock);
+
+            if ($fdStat === false) {
+                flock($lock, LOCK_UN);
+                fclose($lock);
+
+                throw new RenderFailure("Failed to inspect lock file: {$lockPath}");
+            }
+
+            clearstatcache(true, $lockPath);
+            $pathStat = self::invokeQuietly(static fn (): array|false => stat($lockPath));
+
+            if ($pathStat !== false && $pathStat['ino'] === $fdStat['ino'] && $pathStat['dev'] === $fdStat['dev']) {
+                break;
+            }
+
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+
+        try {
+            return $callback();
+        } finally {
+            if ($fdStat['ino'] !== 0) {
+                self::invokeQuietly(static fn (): bool => unlink($lockPath));
+            }
+
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+    }
+
+    private static function fetchAndSave(Font $font, string $targetPath): string
+    {
         $tempPath = $targetPath.'.tmp.'.bin2hex(random_bytes(4)).'.ttf';
         $url = self::getBaseUrl().'/'.$font->value;
 
@@ -93,19 +188,6 @@ final class FontStorage
         }
 
         return $targetPath;
-    }
-
-    public static function downloadAll(): void
-    {
-        foreach (Font::cases() as $font) {
-            self::download($font);
-        }
-    }
-
-    public static function reset(): void
-    {
-        self::$storagePath = null;
-        self::$baseUrl = null;
     }
 
     /**

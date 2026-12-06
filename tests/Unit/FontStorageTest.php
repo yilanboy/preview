@@ -68,6 +68,170 @@ function startMockHttpServer(array $responses): array
     return ['url' => $url, 'process' => $process];
 }
 
+/**
+ * Start a loopback HTTP server that serves canned responses in sequence (repeating
+ * the last response for subsequent requests) and reports the total request count
+ * when stopped.
+ *
+ * @param  list<array{response: string, delayMs?: int}>  $responses
+ * @return array{url: string, stop: Closure(): int}
+ */
+function startCountingHttpServer(array $responses): array
+{
+    $script = <<<'PHP'
+        $config = json_decode((string) fgets(STDIN), true);
+        $server = stream_socket_server('tcp://127.0.0.1:0', $errno, $errstr);
+        if ($server === false) {
+            exit(1);
+        }
+        stream_set_blocking($server, false);
+        stream_set_blocking(STDIN, false);
+
+        $name = stream_socket_get_name($server, false);
+        fwrite(STDOUT, "http://{$name}\n");
+        fflush(STDOUT);
+
+        $count = 0;
+        $lastIndex = count($config) - 1;
+
+        while (true) {
+            $read = [$server, STDIN];
+            $write = null;
+            $except = null;
+            $ready = stream_select($read, $write, $except, 10);
+            if ($ready === false || $ready === 0) {
+                break;
+            }
+
+            if (in_array($server, $read, true)) {
+                $conn = stream_socket_accept($server, 0);
+                if ($conn !== false) {
+                    stream_set_blocking($conn, true);
+                    stream_set_timeout($conn, 2);
+                    fread($conn, 4096);
+                    $entry = $config[min($count, $lastIndex)];
+                    $count++;
+                    if (($entry['delayMs'] ?? 0) > 0) {
+                        usleep($entry['delayMs'] * 1000);
+                    }
+                    fwrite($conn, base64_decode($entry['response']));
+                    fclose($conn);
+                }
+            }
+
+            if (in_array(STDIN, $read, true)) {
+                $chunk = fread(STDIN, 1024);
+                if ($chunk === '' || $chunk === false || feof(STDIN)) {
+                    break;
+                }
+            }
+        }
+
+        fclose($server);
+        fwrite(STDOUT, "{$count}\n");
+        fflush(STDOUT);
+        PHP;
+
+    $payload = array_map(
+        static fn (array $entry): array => [
+            'response' => base64_encode($entry['response']),
+            'delayMs' => $entry['delayMs'] ?? 0,
+        ],
+        $responses,
+    );
+
+    $encoded = json_encode($payload, JSON_THROW_ON_ERROR)."\n";
+    $descriptors = [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+
+    $process = proc_open([PHP_BINARY, '-r', $script], $descriptors, $pipes);
+    if (! is_resource($process)) {
+        throw new RuntimeException('Failed to start counting HTTP server');
+    }
+
+    fwrite($pipes[0], $encoded);
+    fflush($pipes[0]);
+
+    $url = trim((string) fgets($pipes[1]));
+    if ($url === '') {
+        fclose($pipes[0]);
+        fclose($pipes[1]);
+        fclose($pipes[2]);
+        proc_close($process);
+        throw new RuntimeException('Counting HTTP server did not report a listening address');
+    }
+
+    $stopped = false;
+    $requestCount = 0;
+
+    return [
+        'url' => $url,
+        'stop' => static function () use (&$stopped, &$requestCount, $process, $pipes): int {
+            if ($stopped) {
+                return $requestCount;
+            }
+            $stopped = true;
+            fclose($pipes[0]);
+            $requestCount = (int) trim((string) fgets($pipes[1]));
+            fclose($pipes[1]);
+            fclose($pipes[2]);
+            proc_close($process);
+
+            return $requestCount;
+        },
+    ];
+}
+
+/**
+ * Spawn a child PHP process that calls FontStorage::resolve(Font::Inter).
+ *
+ * @return array{process: resource, pipes: array<int, resource>}
+ */
+function spawnFontResolverWorker(string $storageDir, string $baseUrl, bool $signalReady = false): array
+{
+    $autoload = realpath(__DIR__.'/../../vendor/autoload.php');
+    if ($autoload === false) {
+        throw new RuntimeException('Unable to locate vendor/autoload.php');
+    }
+
+    $readyLine = $signalReady ? "fwrite(STDOUT, \"READY\\n\");\nfflush(STDOUT);\n" : '';
+    $workerScript = <<<PHP
+        require \$argv[1];
+        Yilanboy\\Preview\\Text\\FontStorage::setStoragePath(\$argv[2]);
+        Yilanboy\\Preview\\Text\\FontStorage::setBaseUrl(\$argv[3]);
+        {$readyLine}try {
+            \$path = Yilanboy\\Preview\\Text\\FontStorage::resolve(Yilanboy\\Preview\\Text\\Enums\\Font::Inter);
+            fwrite(STDOUT, \$path."\\n");
+        } catch (Throwable \$e) {
+            fwrite(STDERR, \$e::class.': '.\$e->getMessage());
+            exit(1);
+        }
+        PHP;
+
+    $descriptors = [
+        0 => ['pipe', 'r'],
+        1 => ['pipe', 'w'],
+        2 => ['pipe', 'w'],
+    ];
+
+    $process = proc_open(
+        [PHP_BINARY, '-r', $workerScript, '--', $autoload, $storageDir, $baseUrl],
+        $descriptors,
+        $pipes,
+    );
+
+    if (! is_resource($process)) {
+        throw new RuntimeException('Failed to spawn font resolver worker');
+    }
+
+    fclose($pipes[0]);
+
+    return ['process' => $process, 'pipes' => $pipes];
+}
+
 it('defaults to system temp directory for storage path', function () {
     expect(FontStorage::getStoragePath())->toBe(sys_get_temp_dir().'/yilanboy-preview/fonts');
 });
@@ -310,5 +474,228 @@ it('follows HTTP redirects and caches the downloaded font', function () {
         proc_close($server['process']);
         @unlink($storageDir.'/inter.ttf');
         @rmdir($storageDir);
+    }
+});
+
+it('prevents concurrent processes from downloading the same font more than once on a cold cache', function () {
+    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fontBytes = (string) file_get_contents($fixtureFont);
+    $fontLength = strlen($fontBytes);
+
+    $ok = "HTTP/1.1 200 OK\r\n"."Content-Length: {$fontLength}\r\n"."Connection: close\r\n\r\n".$fontBytes;
+
+    // Delay response slightly so all concurrent workers overlap on the cold cache.
+    $server = startCountingHttpServer([
+        ['response' => $ok, 'delayMs' => 150],
+    ]);
+    $storageDir = sys_get_temp_dir().'/preview-storage-concurrent-'.bin2hex(random_bytes(4));
+    $workers = [];
+
+    try {
+        for ($i = 0; $i < 8; $i++) {
+            $workers[] = spawnFontResolverWorker($storageDir, $server['url']);
+        }
+
+        foreach ($workers as $worker) {
+            $stdout = trim((string) stream_get_contents($worker['pipes'][1]));
+            $stderr = trim((string) stream_get_contents($worker['pipes'][2]));
+            fclose($worker['pipes'][1]);
+            fclose($worker['pipes'][2]);
+            $exitCode = proc_close($worker['process']);
+
+            expect($exitCode)
+                ->toBe(0, "Worker failed: {$stderr}")
+                ->and($stdout)
+                ->toBe($storageDir.'/inter.ttf');
+        }
+
+        $requestCount = $server['stop']();
+
+        expect($requestCount)
+            ->toBe(1)
+            ->and(hash_file('sha256', $storageDir.'/inter.ttf'))
+            ->toBe(hash_file('sha256', $fixtureFont))
+            ->and(glob($storageDir.'/*.tmp.*'))
+            ->toBeEmpty()
+            ->and(glob($storageDir.'/*.lock'))
+            ->toBeEmpty();
+    } finally {
+        $server['stop']();
+        if (is_file($storageDir.'/inter.ttf')) {
+            unlink($storageDir.'/inter.ttf');
+        }
+        if (is_file($storageDir.'/inter.ttf.lock')) {
+            unlink($storageDir.'/inter.ttf.lock');
+        }
+        if (is_dir($storageDir)) {
+            rmdir($storageDir);
+        }
+    }
+});
+
+it('allows a waiting process to download the font if the first process fails', function () {
+    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fontBytes = (string) file_get_contents($fixtureFont);
+    $fontLength = strlen($fontBytes);
+
+    $error = "HTTP/1.1 500 Internal Server Error\r\n"."Content-Length: 5\r\n"."Connection: close\r\n\r\n".'Error';
+    $ok = "HTTP/1.1 200 OK\r\n"."Content-Length: {$fontLength}\r\n"."Connection: close\r\n\r\n".$fontBytes;
+
+    $server = startCountingHttpServer([
+        ['response' => $error, 'delayMs' => 150],
+        ['response' => $ok],
+    ]);
+    $storageDir = sys_get_temp_dir().'/preview-storage-retry-'.bin2hex(random_bytes(4));
+    $workers = [];
+
+    try {
+        for ($i = 0; $i < 2; $i++) {
+            $workers[] = spawnFontResolverWorker($storageDir, $server['url']);
+        }
+
+        $succeeded = 0;
+        $failed = 0;
+
+        foreach ($workers as $worker) {
+            $stdout = trim((string) stream_get_contents($worker['pipes'][1]));
+            $stderr = trim((string) stream_get_contents($worker['pipes'][2]));
+            fclose($worker['pipes'][1]);
+            fclose($worker['pipes'][2]);
+            $exitCode = proc_close($worker['process']);
+
+            if ($exitCode === 0) {
+                $succeeded++;
+                expect($stdout)->toBe($storageDir.'/inter.ttf');
+
+                continue;
+            }
+
+            $failed++;
+            expect($stderr)->toContain(RenderFailure::class);
+        }
+
+        $requestCount = $server['stop']();
+
+        expect($succeeded)
+            ->toBe(1)
+            ->and($failed)
+            ->toBe(1)
+            ->and($requestCount)
+            ->toBe(2)
+            ->and(hash_file('sha256', $storageDir.'/inter.ttf'))
+            ->toBe(hash_file('sha256', $fixtureFont))
+            ->and(glob($storageDir.'/*.tmp.*'))
+            ->toBeEmpty()
+            ->and(glob($storageDir.'/*.lock'))
+            ->toBeEmpty();
+    } finally {
+        $server['stop']();
+        if (is_file($storageDir.'/inter.ttf')) {
+            unlink($storageDir.'/inter.ttf');
+        }
+        if (is_file($storageDir.'/inter.ttf.lock')) {
+            unlink($storageDir.'/inter.ttf.lock');
+        }
+        if (is_dir($storageDir)) {
+            rmdir($storageDir);
+        }
+    }
+});
+
+it('returns cached font without downloading if another process finishes while waiting for the lock', function () {
+    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $storageDir = sys_get_temp_dir().'/preview-storage-double-check-'.bin2hex(random_bytes(4));
+    mkdir($storageDir, 0o777, true);
+
+    $lockPath = $storageDir.'/inter.ttf.lock';
+    $lock = fopen($lockPath, 'c');
+    if ($lock === false) {
+        throw new RuntimeException('Failed to open test lock file');
+    }
+    flock($lock, LOCK_EX);
+
+    // Point base URL at an unreachable port; the child must not attempt a download.
+    $worker = spawnFontResolverWorker($storageDir, 'http://127.0.0.1:1', signalReady: true);
+
+    try {
+        expect(trim((string) fgets($worker['pipes'][1])))->toBe('READY');
+        usleep(50_000);
+
+        // Child is past the initial is_file() check and blocked waiting on the lock.
+        expect(proc_get_status($worker['process'])['running'])->toBeTrue();
+
+        copy($fixtureFont, $storageDir.'/inter.ttf');
+        flock($lock, LOCK_UN);
+        fclose($lock);
+        $lock = null;
+
+        $stdout = trim((string) stream_get_contents($worker['pipes'][1]));
+        $stderr = trim((string) stream_get_contents($worker['pipes'][2]));
+        fclose($worker['pipes'][1]);
+        fclose($worker['pipes'][2]);
+        $exitCode = proc_close($worker['process']);
+
+        expect($exitCode)
+            ->toBe(0, "Worker failed: {$stderr}")
+            ->and($stdout)
+            ->toBe($storageDir.'/inter.ttf')
+            ->and(glob($storageDir.'/*.lock'))
+            ->toBeEmpty();
+    } finally {
+        if (is_resource($lock)) {
+            flock($lock, LOCK_UN);
+            fclose($lock);
+        }
+        if (is_file($storageDir.'/inter.ttf')) {
+            unlink($storageDir.'/inter.ttf');
+        }
+        if (is_file($lockPath)) {
+            unlink($lockPath);
+        }
+        if (is_dir($storageDir)) {
+            rmdir($storageDir);
+        }
+    }
+});
+
+it('refreshes an existing cached font via download and cleans up the lock file', function () {
+    $remoteDir = sys_get_temp_dir().'/preview-remote-refresh-'.bin2hex(random_bytes(4));
+    $storageDir = sys_get_temp_dir().'/preview-storage-refresh-'.bin2hex(random_bytes(4));
+    mkdir($remoteDir, 0o777, true);
+    mkdir($storageDir, 0o777, true);
+
+    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $mockRemoteFont = $remoteDir.'/inter.ttf';
+    copy($fixtureFont, $mockRemoteFont);
+    file_put_contents($storageDir.'/inter.ttf', 'stale-font');
+
+    FontStorage::setStoragePath($storageDir);
+    FontStorage::setBaseUrl($remoteDir);
+
+    try {
+        $downloaded = FontStorage::download(Font::Inter);
+
+        expect($downloaded)
+            ->toBe($storageDir.'/inter.ttf')
+            ->and(hash_file('sha256', $downloaded))
+            ->toBe(hash_file('sha256', $fixtureFont))
+            ->and(glob($storageDir.'/*.lock'))
+            ->toBeEmpty();
+    } finally {
+        if (is_file($mockRemoteFont)) {
+            unlink($mockRemoteFont);
+        }
+        if (is_dir($remoteDir)) {
+            rmdir($remoteDir);
+        }
+        if (is_file($storageDir.'/inter.ttf')) {
+            unlink($storageDir.'/inter.ttf');
+        }
+        if (is_file($storageDir.'/inter.ttf.lock')) {
+            unlink($storageDir.'/inter.ttf.lock');
+        }
+        if (is_dir($storageDir)) {
+            rmdir($storageDir);
+        }
     }
 });
