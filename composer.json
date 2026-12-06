@@ -23,6 +23,7 @@
     ],
     "require": {
         "php": "^8.4",
+        "ext-curl": "*",
         "ext-gd": "*",
         "ext-fileinfo": "*"
     },

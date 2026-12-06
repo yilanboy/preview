@@ -21,9 +21,15 @@ final readonly class FontValidator
 
         set_error_handler(static fn (): bool => true);
         try {
-            return imagettfbbox(12, 0, $filePath, 'A') !== false;
+            $box = imagettfbbox(12, 0, $filePath, 'A');
         } finally {
             restore_error_handler();
         }
+
+        if ($box === false) {
+            return false;
+        }
+
+        return ((int) $box[2] - (int) $box[0]) > 0 && ((int) $box[1] - (int) $box[7]) > 0;
     }
 }

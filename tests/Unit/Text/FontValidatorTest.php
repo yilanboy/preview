@@ -58,6 +58,18 @@ it('rejects a truncated real font file', function () {
     }
 });
 
+it('rejects a half-downloaded font whose glyf table is truncated', function () {
+    $truncated = sys_get_temp_dir().'/preview_half_trunc_'.bin2hex(random_bytes(4)).'.ttf';
+    $full = (string) file_get_contents(__DIR__.'/../../../fonts/inter.ttf');
+    file_put_contents($truncated, substr($full, 0, intdiv(strlen($full), 2)));
+
+    try {
+        expect(FontValidator::isValidFont($truncated))->toBeFalse();
+    } finally {
+        @unlink($truncated);
+    }
+});
+
 it('rejects a TrueType Collection (ttcf) header', function () {
     $ttc = sys_get_temp_dir().'/preview_ttc_'.bin2hex(random_bytes(4)).'.ttc';
     file_put_contents($ttc, "ttcf\x00\x01\x00\x00");
