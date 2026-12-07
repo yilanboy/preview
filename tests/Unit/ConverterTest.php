@@ -64,3 +64,10 @@ it('rejects an unknown name or malformed hex as a color', function () {
         ->and(ColorConverter::isValidColor(''))
         ->toBeFalse();
 });
+
+it('rejects an hex with a newline', function () {
+    expect(ColorConverter::isValidHex("#ffffff\n"))
+        ->toBeFalse()
+        ->and(ColorConverter::isValidColor("#ffffff\r"))
+        ->toBeFalse();
+});

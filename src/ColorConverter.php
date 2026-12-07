@@ -28,7 +28,7 @@ final class ColorConverter
      */
     public static function isValidHex(string $hex): bool
     {
-        return preg_match('/^#[a-f0-9]{6}$/i', $hex) === 1;
+        return preg_match('/^#[a-f0-9]{6}\z/i', $hex) === 1;
     }
 
     /**
@@ -37,7 +37,7 @@ final class ColorConverter
      */
     public static function isValidColor(string $color): bool
     {
-        return self::isValidHex($color) || isset(self::NAMES[strtolower($color)]);
+        return self::isValidHex($color) || array_key_exists(strtolower($color), self::NAMES);
     }
 
     /**
