@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Yilanboy\Preview\Text;
+namespace Yilanboy\Preview\Text\Data;
 
 /**
  * A single line of text resolved to its final canvas position, ready to stamp.

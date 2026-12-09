@@ -7,6 +7,7 @@ namespace Yilanboy\Preview\Text;
 use GdImage;
 use Yilanboy\Preview\ColorConverter;
 use Yilanboy\Preview\Exceptions\RenderFailure;
+use Yilanboy\Preview\Text\Data\PositionedLine;
 
 final readonly class Writer
 {

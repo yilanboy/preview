@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Yilanboy\Preview\Text;
+namespace Yilanboy\Preview\Text\Data;
 
 use Yilanboy\Preview\Text\Enums\Alignment;
 use Yilanboy\Preview\Text\Enums\Position;

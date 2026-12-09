@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Yilanboy\Preview\Text;
 
 use Yilanboy\Preview\Exceptions\RenderFailure;
+use Yilanboy\Preview\Text\Data\LineMetrics;
 
 class FontReader
 {

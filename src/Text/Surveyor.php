@@ -5,6 +5,9 @@ declare(strict_types=1);
 namespace Yilanboy\Preview\Text;
 
 use Yilanboy\Preview\Exceptions\RenderFailure;
+use Yilanboy\Preview\Text\Data\MeasuredBlock;
+use Yilanboy\Preview\Text\Data\MeasuredLine;
+use Yilanboy\Preview\Text\Data\PositionedLine;
 use Yilanboy\Preview\Text\Enums\Alignment;
 use Yilanboy\Preview\Text\Enums\Position;
 

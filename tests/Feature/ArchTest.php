@@ -24,3 +24,8 @@ arch('InvalidInput stays catchable as an SPL InvalidArgumentException')
 arch('RenderFailure stays catchable as an SPL RuntimeException')
     ->expect(RenderFailure::class)
     ->toExtend(RuntimeException::class);
+
+arch('text data objects are final and readonly')
+    ->expect('Yilanboy\Preview\Text\Data')
+    ->toBeFinal()
+    ->toBeReadonly();

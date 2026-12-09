@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Yilanboy\Preview\Text;
+namespace Yilanboy\Preview\Text\Data;
 
 /**
  * A font's declared vertical metrics in font design units. The descender is
