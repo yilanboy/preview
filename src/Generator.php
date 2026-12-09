@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Yilanboy\Preview;
 
 use GdImage;
+use Throwable;
 use Yilanboy\Preview\Canvas\Background;
 use Yilanboy\Preview\Canvas\Enums\Format;
 use Yilanboy\Preview\Canvas\Enums\Margin;
@@ -110,24 +111,40 @@ final class Generator
     {
         $image = $this->render();
         header('Content-Type: '.$this->format->mimeType());
-        $this->format->write($image, quality: $this->quality);
+
+        if (! $this->encode($image)) {
+            throw new RenderFailure("Failed to write image in {$this->format->name} format");
+        }
     }
 
     public function save(string $path): void
     {
         $image = $this->render();
-        $this->format->write($image, $path, $this->quality);
+
+        if (! $this->encode($image, $path)) {
+            throw new RenderFailure("Failed to write image in {$this->format->name} format");
+        }
     }
 
     public function bytes(): string
     {
-        ob_start();
         $image = $this->render();
-        $this->format->write($image, quality: $this->quality);
-        $imageData = ob_get_clean();
+
+        ob_start();
+
+        try {
+            if (! $this->encode($image)) {
+                throw new RenderFailure('Failed to encode image');
+            }
+
+            $imageData = ob_get_clean();
+        } catch (Throwable $e) {
+            ob_end_clean();
+            throw $e;
+        }
 
         if ($imageData === false) {
-            throw new RenderFailure('Failed to get image data');
+            throw new RenderFailure('Failed to encode image');
         }
 
         return $imageData;
@@ -153,5 +170,14 @@ final class Generator
         }
 
         return $image;
+    }
+
+    private function encode(GdImage $image, ?string $path = null): bool
+    {
+        return match ($this->format) {
+            Format::PNG => imagepng($image, $path),
+            Format::JPEG => imagejpeg($image, $path, $this->quality ?? -1),
+            Format::WEBP => imagewebp($image, $path, $this->quality ?? -1),
+        };
     }
 }

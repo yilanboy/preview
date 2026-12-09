@@ -2,9 +2,11 @@
 
 declare(strict_types=1);
 
+use Yilanboy\Preview\Canvas\Background;
 use Yilanboy\Preview\Canvas\Enums\Margin;
 use Yilanboy\Preview\Canvas\Enums\Size;
 use Yilanboy\Preview\Exceptions\InvalidInput;
+use Yilanboy\Preview\Exceptions\RenderFailure;
 use Yilanboy\Preview\Generator;
 
 it('applies a size preset', function () {
@@ -70,3 +72,21 @@ it('rejects output quality outside 0 and 100', function (int $quality) {
     'below minimum' => [-1],
     'above maximum' => [101],
 ])->throws(InvalidInput::class, 'Quality must be between 0 and 100');
+
+it('does not leak an output buffer when rendering fails in bytes', function () {
+    $levelBefore = ob_get_level();
+
+    $generator = new Generator(
+        background: new class implements Background {
+            public function draw(GdImage $image, int $width, int $height): void
+            {
+                throw new RenderFailure('Background failure');
+            }
+        },
+    );
+
+    expect($generator->bytes(...))
+        ->toThrow(RenderFailure::class, 'Background failure')
+        ->and(ob_get_level())
+        ->toBe($levelBefore);
+});
