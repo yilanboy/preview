@@ -80,7 +80,9 @@ $canvasSize = array_find(
     fn (Size $case) => $case->name === $sizeName,
 ) ?? Size::OpenGraph;
 
-$canvasMargin = isset($canvasData['margin']) ? Margin::tryFrom((int) $canvasData['margin']) : Margin::Medium;
+$canvasMargin = isset($canvasData['margin'])
+    ? (Margin::tryFrom((int) $canvasData['margin']) ?? Margin::Medium)
+    : Margin::Medium;
 
 // title
 $titleText = (string) ($titleData['text'] ?? DEFAULT_TITLE_TEXT);
@@ -161,7 +163,7 @@ try {
     };
 } catch (InvalidInput $e) {
     $backgroundError = $e->getMessage();
-    $generator->background(new Solid($solidColor !== '' ? $solidColor : DEFAULT_BG_COLOR));
+    $generator->background(new Solid(DEFAULT_BG_COLOR));
 }
 
 if ($titleText !== '') {
@@ -188,11 +190,7 @@ if ($descriptionText !== '') {
     ));
 }
 
-$tmpFile = tempnam(sys_get_temp_dir(), 'preview_').'.png';
-$generator->save($tmpFile);
-$imageBytes = file_get_contents($tmpFile);
-unlink($tmpFile);
-$imageDataUri = 'data:image/png;base64,'.base64_encode($imageBytes !== false ? $imageBytes : '');
+$imageDataUri = 'data:image/png;base64,'.base64_encode($generator->bytes());
 
 /**
  * Render a segmented alignment selector (Left / Center / Right) using radio
@@ -964,7 +962,7 @@ function renderPositionSelector(string $name, Position $selected): void
     // Named color fallback so swatches and the gradient preview understand the
     // 7 names Converter accepts in addition to hex.
     const NAMED_COLORS = {
-        red: '#ff0000', green: '#008000', blue: '#0000ff', yellow: '#ffff00',
+        red: '#ff0000', green: '#00ff00', blue: '#0000ff', yellow: '#ffff00',
         orange: '#ffa500', white: '#ffffff', black: '#000000',
     };
 
@@ -996,11 +994,8 @@ function renderPositionSelector(string $name, Position $selected): void
             }
         }
 
-        // Initialize the hidden picker so it opens on the current color.
-        if (picker !== null) {
-            const initial = normalizeColor(textInput.value);
-            if (initial !== null) picker.value = initial;
-        }
+        // Initialize the swatch and hidden picker so named colors (e.g. green) match PHP's palette.
+        paint(textInput.value, false);
 
         textInput.addEventListener('input', function () {
             paint(textInput.value, true);
