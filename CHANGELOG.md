@@ -2,6 +2,32 @@
 
 All the changes to `preview` will be documented in this file.
 
+## 2.5.0 - 2026-12-12
+
+### Added
+
+- Custom OpenType (`.otf`) font support alongside `.ttf` in `TextBlock`, with GD-backed font validation in `FontValidator`.
+- `Font::sha256()` returning the expected SHA-256 checksum for each bundled font preset.
+- `ColorConverter::toRgb()` to validate and convert hex codes or color names to RGB channels in one call.
+
+### Changed
+
+- `FontStorage` now pins its default jsDelivr CDN base URL to an immutable release tag (`@2.5.0`) and verifies every downloaded font against `Font::sha256()` before saving.
+- `FontStorage::downloadAll()` now downloads all preset fonts concurrently via `curl_multi`, with internal download and locking logic split into `FontDownloader`, `FontTransfer`, and `FileLock`.
+- Refactored text layout (`TextLayout`, replacing `Surveyor`) with a binary-search `LineWrapper`, 96 DPI vertical font metrics, and updated `LineHeight` multipliers (`Tight` and `Position` documented in `README.md`).
+- Narrowed internal API surface: removed pass-through `TextLayout::wrapText()` and `TextLayout::calculateLineWidth()`, made `Writer::allocateColor()` private, removed internal `$layout` / `$writer` parameters from `Generator::__construct()`, moved encoding from `Format` into `Generator`, and moved internal text DTOs under `Yilanboy\Preview\Text\Data`.
+- `Generator::output()` now encodes image bytes before sending the `Content-Type` header, and `Generator::save()` / `Generator::bytes()` preserve the underlying GD warning message inside `RenderFailure`.
+- Extracted `ImageRenderer` from `Canvas\Image`, added proper center cropping for `ImageFit::Cover`, and sped up `ImageFit::Tile`.
+
+### Fixed
+
+- Prevented concurrent cold-cache font downloads from duplicating requests and prevented truncated or corrupt downloads from poisoning the font cache.
+- Full CJK script, grapheme cluster, and non-ASCII word tokenization in `Tokenizer`.
+- Filled intermediate buffers with tint color for transparent PNG opacity in `Canvas\Image`.
+- Prevented output buffer leaks in `Generator::bytes()` on render failure and enforced the `PreviewException` contract across `Generator::save()`, `FontReader`, and `Tokenizer`.
+- Rejected trailing newlines in hex color validation (`ColorConverter::isValidHex()`).
+- Fixed playground example fallback, margin, temp file leak, and color hex mismatch.
+
 ## 2.4.0 - 2026-09-16
 
 ### Added
