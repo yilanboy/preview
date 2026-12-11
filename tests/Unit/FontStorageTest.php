@@ -699,3 +699,65 @@ it('refreshes an existing cached font via download and cleans up the lock file',
         }
     }
 });
+
+it('downloads all fonts concurrently and leaves no temporary or lock files', function () {
+    $sourceDir = __DIR__.'/../../fonts';
+    $storageDir = sys_get_temp_dir().'/preview-storage-all-'.bin2hex(random_bytes(4));
+
+    FontStorage::setStoragePath($storageDir);
+    FontStorage::setBaseUrl($sourceDir);
+
+    try {
+        FontStorage::downloadAll();
+
+        foreach (Font::cases() as $font) {
+            $target = $storageDir.'/'.$font->value;
+            expect(is_file($target))->toBeTrue()
+                ->and(hash_file('sha256', $target))
+                ->toBe(hash_file('sha256', $sourceDir.'/'.$font->value));
+        }
+
+        expect(glob($storageDir.'/*.tmp.*'))->toBeEmpty()
+            ->and(glob($storageDir.'/*.lock'))->toBeEmpty();
+    } finally {
+        foreach (Font::cases() as $font) {
+            if (is_file($storageDir.'/'.$font->value)) {
+                unlink($storageDir.'/'.$font->value);
+            }
+            if (is_file($storageDir.'/'.$font->value.'.lock')) {
+                unlink($storageDir.'/'.$font->value.'.lock');
+            }
+        }
+        foreach (glob($storageDir.'/*.tmp.*') ?: [] as $tmp) {
+            if (is_file($tmp)) {
+                unlink($tmp);
+            }
+        }
+        if (is_dir($storageDir)) {
+            rmdir($storageDir);
+        }
+    }
+});
+
+it('throws RenderFailure and cleans up all temporary files when downloadAll fails', function () {
+    $storageDir = sys_get_temp_dir().'/preview-storage-all-fail-'.bin2hex(random_bytes(4));
+
+    FontStorage::setStoragePath($storageDir);
+    FontStorage::setBaseUrl('/nonexistent/fonts/source');
+
+    try {
+        expect(fn () => FontStorage::downloadAll())
+            ->toThrow(RenderFailure::class, 'Failed to download font')
+            ->and(glob($storageDir.'/*.tmp.*'))->toBeEmpty()
+            ->and(glob($storageDir.'/*.lock'))->toBeEmpty();
+    } finally {
+        foreach (glob($storageDir.'/*') ?: [] as $leftover) {
+            if (is_file($leftover)) {
+                unlink($leftover);
+            }
+        }
+        if (is_dir($storageDir)) {
+            rmdir($storageDir);
+        }
+    }
+});
