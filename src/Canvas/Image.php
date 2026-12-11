@@ -140,15 +140,22 @@ final class Image implements Background
         int $srcHeight,
         int $pct,
     ): void {
+        if ($pct === 100) {
+            for ($y = 0; $y < $dstHeight; $y += $srcHeight) {
+                for ($x = 0; $x < $dstWidth; $x += $srcWidth) {
+                    imagecopy($dst, $src, $x, $y, 0, 0, $srcWidth, $srcHeight);
+                }
+            }
+
+            return;
+        }
+
+        $tile = $this->createTintedBuffer($srcWidth, $srcHeight);
+        imagecopy($tile, $src, 0, 0, 0, 0, $srcWidth, $srcHeight);
+
         for ($y = 0; $y < $dstHeight; $y += $srcHeight) {
             for ($x = 0; $x < $dstWidth; $x += $srcWidth) {
-                if ($pct === 100) {
-                    imagecopy($dst, $src, $x, $y, 0, 0, $srcWidth, $srcHeight);
-
-                    continue;
-                }
-
-                imagecopymerge($dst, $src, $x, $y, 0, 0, $srcWidth, $srcHeight, $pct);
+                imagecopymerge($dst, $tile, $x, $y, 0, 0, $srcWidth, $srcHeight, $pct);
             }
         }
     }
@@ -170,17 +177,26 @@ final class Image implements Background
             return;
         }
 
-        if ($newWidth < 1 || $newHeight < 1) {
-            throw new RenderFailure('Resized image dimensions must be at least 1');
-        }
-
-        $resized = imagecreatetruecolor($newWidth, $newHeight);
-
-        if ($resized === false) {
-            throw new RenderFailure('Failed to allocate intermediate image buffer');
-        }
+        $resized = $this->createTintedBuffer($newWidth, $newHeight);
 
         imagecopyresampled($resized, $src, 0, 0, 0, 0, $newWidth, $newHeight, $srcWidth, $srcHeight);
         imagecopymerge($dst, $resized, $dstX, $dstY, 0, 0, $newWidth, $newHeight, $pct);
+    }
+
+    private function createTintedBuffer(int $width, int $height): GdImage
+    {
+        if ($width < 1 || $height < 1) {
+            throw new RenderFailure('Intermediate image dimensions must be at least 1');
+        }
+
+        $buffer = imagecreatetruecolor($width, $height);
+
+        if ($buffer === false) {
+            throw new RenderFailure('Failed to allocate intermediate image buffer');
+        }
+
+        new Solid($this->tint)->draw($buffer, $width, $height);
+
+        return $buffer;
     }
 }
