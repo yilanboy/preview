@@ -18,11 +18,11 @@ final readonly class Writer
     {
         $result = imagettftext(
             image: $image,
-            size: $line->fontSize,
+            size: $line->block->fontSizePixels(),
             angle: 0,
             x: $line->x,
             y: $line->y,
-            color: $this->allocateColor($image, ColorConverter::toHex($line->color)),
+            color: $this->allocateColor($image, ColorConverter::toHex($line->block->color)),
             font_filename: $line->fontPath,
             text: $line->text,
         );

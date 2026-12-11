@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Yilanboy\Preview\Text\Data;
 
+use Yilanboy\Preview\Text\TextBlock;
+
 /**
  * A single line of text resolved to its final canvas position, ready to stamp.
  * The x/y are the coordinates GD's imagettftext() expects: x is the left edge
@@ -15,8 +17,7 @@ final readonly class PositionedLine
         public int $x,
         public int $y,
         public string $text,
-        public int $fontSize,
         public string $fontPath,
-        public string $color,
+        public TextBlock $block,
     ) {}
 }

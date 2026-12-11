@@ -13,8 +13,8 @@ use Yilanboy\Preview\Canvas\Enums\Size;
 use Yilanboy\Preview\Canvas\Solid;
 use Yilanboy\Preview\Exceptions\InvalidInput;
 use Yilanboy\Preview\Exceptions\RenderFailure;
-use Yilanboy\Preview\Text\Surveyor;
 use Yilanboy\Preview\Text\TextBlock;
+use Yilanboy\Preview\Text\TextLayout;
 use Yilanboy\Preview\Text\Writer;
 
 final class Generator
@@ -38,7 +38,7 @@ final class Generator
 
     public function __construct(
         private Background $background = new Solid(color: '#f9fafb'),
-        private readonly Surveyor $surveyor = new Surveyor,
+        private readonly TextLayout $layout = new TextLayout,
         private readonly Writer $writer = new Writer,
     ) {
         $this->size(Size::OpenGraph);
@@ -163,7 +163,7 @@ final class Generator
         // remove empty text blocks
         $blocks = array_filter([$this->title, $this->description]);
 
-        $lines = $this->surveyor->place($this->width, $this->height, $this->margin->value, $blocks);
+        $lines = $this->layout->place($this->width, $this->height, $this->margin->value, $blocks);
 
         foreach ($lines as $line) {
             $this->writer->stamp($image, $line);
