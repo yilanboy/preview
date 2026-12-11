@@ -9,7 +9,8 @@ use Yilanboy\Preview\Text\Enums\Font;
 
 final class FontStorage
 {
-    private const string DEFAULT_BASE_URL = 'https://cdn.jsdelivr.net/gh/yilanboy/preview@main/fonts';
+    // Pinned to an immutable commit so released versions never pick up font changes on main; see Font::sha256().
+    private const string DEFAULT_BASE_URL = 'https://cdn.jsdelivr.net/gh/yilanboy/preview@bf95a2d8850db1add91612a492983b87b7bf463b/fonts';
 
     private static ?string $storagePath = null;
 

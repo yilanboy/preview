@@ -282,8 +282,10 @@ RUN php -r "require 'vendor/autoload.php'; \Yilanboy\Preview\Text\FontStorage::d
 
 #### Custom CDN Base URL
 
-Fonts are downloaded by default from jsDelivr CDN (`https://cdn.jsdelivr.net/gh/yilanboy/preview@main/fonts`). You can
-configure a custom base URL or internal mirror:
+Fonts are downloaded by default from jsDelivr CDN, pinned to a fixed commit of this repository's `fonts/` directory.
+Every downloaded file is checked against a SHA-256 hash built into the package; a mismatch throws a `RenderFailure` and
+nothing is saved. You can configure a custom base URL or internal mirror, which must serve byte-identical copies of the
+files in `fonts/`:
 
 ```php
 use Yilanboy\Preview\Text\FontStorage;

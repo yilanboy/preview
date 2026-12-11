@@ -76,8 +76,8 @@ final class FontTransfer
             throw new RenderFailure("Failed to download font [{$this->font->value}] from {$this->url}: {$transferError}");
         }
 
-        if (! FontValidator::isValidFont($this->tempPath)) {
-            throw new RenderFailure("Downloaded file for [{$this->font->value}] from {$this->url} is not a valid font");
+        if (hash_file('sha256', $this->tempPath) !== $this->font->sha256()) {
+            throw new RenderFailure("Downloaded file for [{$this->font->value}] from {$this->url} does not match the expected checksum");
         }
 
         if (! self::quiet(fn (): bool => rename($this->tempPath, $this->targetPath))) {

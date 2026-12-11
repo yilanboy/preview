@@ -246,7 +246,7 @@ it('allows setting a custom storage path', function () {
 });
 
 it('defaults to jsdelivr CDN for base URL', function () {
-    expect(FontStorage::getBaseUrl())->toBe('https://cdn.jsdelivr.net/gh/yilanboy/preview@main/fonts');
+    expect(FontStorage::getBaseUrl())->toBe('https://cdn.jsdelivr.net/gh/yilanboy/preview@bf95a2d8850db1add91612a492983b87b7bf463b/fonts');
 });
 
 it('allows setting a custom base URL', function () {
@@ -280,7 +280,7 @@ it('downloads and caches a font successfully', function () {
     $storageDir = sys_get_temp_dir().'/preview-storage-mock-'.bin2hex(random_bytes(4));
     mkdir($remoteDir, 0777, true);
 
-    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fixtureFont = __DIR__.'/../../fonts/inter.ttf';
     $mockRemoteFont = $remoteDir.'/inter.ttf';
     copy($fixtureFont, $mockRemoteFont);
 
@@ -330,7 +330,7 @@ it('throws RenderFailure and cleans up temporary file when downloaded file is no
     FontStorage::setBaseUrl($remoteDir);
 
     expect(fn () => FontStorage::resolve(Font::Inter))
-        ->toThrow(RenderFailure::class, 'is not a valid font')
+        ->toThrow(RenderFailure::class, 'does not match the expected checksum')
         ->and(file_exists($storageDir.'/inter.ttf'))
         ->toBeFalse()
         ->and(glob($storageDir.'/*.tmp.*'))
@@ -341,13 +341,38 @@ it('throws RenderFailure and cleans up temporary file when downloaded file is no
     rmdir($storageDir);
 });
 
+it('rejects a valid font whose checksum does not match and keeps no file', function () {
+    $remoteDir = sys_get_temp_dir().'/preview-remote-checksum-'.bin2hex(random_bytes(4));
+    $storageDir = sys_get_temp_dir().'/preview-storage-checksum-'.bin2hex(random_bytes(4));
+    mkdir($remoteDir, 0o777, true);
+
+    // A perfectly loadable font, just not the pinned one.
+    copy(__DIR__.'/../Fixtures/fonts/inter-regular.ttf', $remoteDir.'/inter.ttf');
+
+    FontStorage::setStoragePath($storageDir);
+    FontStorage::setBaseUrl($remoteDir);
+
+    try {
+        expect(fn () => FontStorage::resolve(Font::Inter))
+            ->toThrow(RenderFailure::class, 'does not match the expected checksum')
+            ->and(file_exists($storageDir.'/inter.ttf'))
+            ->toBeFalse()
+            ->and(glob($storageDir.'/*.tmp.*'))
+            ->toBeEmpty();
+    } finally {
+        @unlink($remoteDir.'/inter.ttf');
+        @rmdir($remoteDir);
+        @rmdir($storageDir);
+    }
+});
+
 it('throws RenderFailure and cleans up temporary file when downloaded font is truncated', function () {
     $remoteDir = sys_get_temp_dir().'/preview-remote-trunc-'.bin2hex(random_bytes(4));
     $storageDir = sys_get_temp_dir().'/preview-storage-trunc-'.bin2hex(random_bytes(4));
     mkdir($remoteDir, 0777, true);
 
     $mockRemoteFont = $remoteDir.'/inter.ttf';
-    $partial = file_get_contents(__DIR__.'/../Fixtures/fonts/inter-regular.ttf', length: 512);
+    $partial = file_get_contents(__DIR__.'/../../fonts/inter.ttf', length: 512);
     file_put_contents($mockRemoteFont, $partial !== false ? $partial : '');
 
     FontStorage::setStoragePath($storageDir);
@@ -355,7 +380,7 @@ it('throws RenderFailure and cleans up temporary file when downloaded font is tr
 
     try {
         expect(fn () => FontStorage::resolve(Font::Inter))
-            ->toThrow(RenderFailure::class, 'is not a valid font')
+            ->toThrow(RenderFailure::class, 'does not match the expected checksum')
             ->and(file_exists($storageDir.'/inter.ttf'))
             ->toBeFalse()
             ->and(glob($storageDir.'/*.tmp.*'))
@@ -368,7 +393,7 @@ it('throws RenderFailure and cleans up temporary file when downloaded font is tr
 });
 
 it('throws RenderFailure and cleans up when HTTP response body is shorter than Content-Length', function () {
-    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fixtureFont = __DIR__.'/../../fonts/inter.ttf';
     $fullBytes = file_get_contents($fixtureFont);
     expect($fullBytes)->toBeString();
 
@@ -401,7 +426,7 @@ it('throws RenderFailure and cleans up when close-delimited HTTP response is tru
     $fullBytes = (string) file_get_contents($fixtureFont);
     $truncated = substr($fullBytes, 0, intdiv(strlen($fullBytes), 2));
 
-    // No Content-Length header — relies on FontValidator rejecting zero-height glyf.
+    // No Content-Length header — relies on the checksum rejecting the partial body.
     $response = "HTTP/1.1 200 OK\r\n"."Connection: close\r\n\r\n".$truncated;
 
     $server = startMockHttpServer([$response]);
@@ -412,7 +437,7 @@ it('throws RenderFailure and cleans up when close-delimited HTTP response is tru
 
     try {
         expect(fn () => FontStorage::resolve(Font::Inter))
-            ->toThrow(RenderFailure::class, 'is not a valid font')
+            ->toThrow(RenderFailure::class, 'does not match the expected checksum')
             ->and(file_exists($storageDir.'/inter.ttf'))
             ->toBeFalse()
             ->and(glob($storageDir.'/*.tmp.*'))
@@ -446,7 +471,7 @@ it('throws RenderFailure and cleans up when HTTP server returns an error status'
 });
 
 it('follows HTTP redirects and caches the downloaded font', function () {
-    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fixtureFont = __DIR__.'/../../fonts/inter.ttf';
     $fontBytes = (string) file_get_contents($fixtureFont);
     $fontLength = strlen($fontBytes);
 
@@ -478,7 +503,7 @@ it('follows HTTP redirects and caches the downloaded font', function () {
 });
 
 it('prevents concurrent processes from downloading the same font more than once on a cold cache', function () {
-    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fixtureFont = __DIR__.'/../../fonts/inter.ttf';
     $fontBytes = (string) file_get_contents($fixtureFont);
     $fontLength = strlen($fontBytes);
 
@@ -534,7 +559,7 @@ it('prevents concurrent processes from downloading the same font more than once 
 });
 
 it('allows a waiting process to download the font if the first process fails', function () {
-    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fixtureFont = __DIR__.'/../../fonts/inter.ttf';
     $fontBytes = (string) file_get_contents($fixtureFont);
     $fontLength = strlen($fontBytes);
 
@@ -603,7 +628,7 @@ it('allows a waiting process to download the font if the first process fails', f
 });
 
 it('returns cached font without downloading if another process finishes while waiting for the lock', function () {
-    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fixtureFont = __DIR__.'/../../fonts/inter.ttf';
     $storageDir = sys_get_temp_dir().'/preview-storage-double-check-'.bin2hex(random_bytes(4));
     mkdir($storageDir, 0o777, true);
 
@@ -664,7 +689,7 @@ it('refreshes an existing cached font via download and cleans up the lock file',
     mkdir($remoteDir, 0o777, true);
     mkdir($storageDir, 0o777, true);
 
-    $fixtureFont = __DIR__.'/../Fixtures/fonts/inter-regular.ttf';
+    $fixtureFont = __DIR__.'/../../fonts/inter.ttf';
     $mockRemoteFont = $remoteDir.'/inter.ttf';
     copy($fixtureFont, $mockRemoteFont);
     file_put_contents($storageDir.'/inter.ttf', 'stale-font');
