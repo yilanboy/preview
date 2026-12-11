@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Yilanboy\Preview\Text;
 
+use Yilanboy\Preview\Exceptions\InvalidInput;
+
 final readonly class Tokenizer
 {
     private const string CJK = '\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Bopomofo}';
@@ -30,7 +32,9 @@ final readonly class Tokenizer
 
         $matches = null;
 
-        preg_match_all(self::REGEX, $input, $matches);
+        if (preg_match_all(self::REGEX, $input, $matches) === false) {
+            throw new InvalidInput('Input text is not valid UTF-8');
+        }
 
         return $matches[0];
     }

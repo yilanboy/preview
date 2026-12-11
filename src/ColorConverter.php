@@ -51,10 +51,13 @@ final class ColorConverter
             throw new InvalidInput('Invalid hex color');
         }
 
-        /** @var array{0: int<0, 255>, 1: int<0, 255>, 2: int<0, 255>} $rgb */
-        $rgb = sscanf($hex, '#%02x%02x%02x');
+        $value = (int) hexdec(substr($hex, 1));
 
-        return $rgb;
+        return [
+            ($value >> 16) & 0xFF,
+            ($value >> 8) & 0xFF,
+            $value & 0xFF,
+        ];
     }
 
     /**

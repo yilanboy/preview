@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+use Random\Engine\Mt19937;
+use Random\Randomizer;
+use Yilanboy\Preview\Exceptions\InvalidInput;
+use Yilanboy\Preview\Exceptions\PreviewException;
 use Yilanboy\Preview\Text\Tokenizer;
 
 it('can wrap the English sentence into words', function () {
@@ -106,4 +110,68 @@ it('keeps combining marks and compound emoji intact as single tokens', function 
         ->toBe(["Cafe\u{0301}"])
         ->and($tokenizer->tokenize('Hi 👨‍👩‍👧‍👦🎉'))
         ->toBe(['Hi', ' ', '👨‍👩‍👧‍👦', '🎉']);
+});
+
+it('throws InvalidInput on malformed UTF-8 input', function (string $badInput) {
+    set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+        throw new ErrorException($message, 0, $severity, $file, $line);
+    });
+
+    try {
+        $caught = null;
+
+        try {
+            new Tokenizer()->tokenize($badInput);
+        } catch (Throwable $e) {
+            $caught = $e;
+        }
+
+        expect($caught)
+            ->toBeInstanceOf(InvalidInput::class)
+            ->toBeInstanceOf(PreviewException::class);
+    } finally {
+        restore_error_handler();
+    }
+})->with([
+    'invalid single byte' => ["\xFF"],
+    'incomplete sequence' => ["\xC3\x28"],
+]);
+
+it('losslessly preserves all normalized text across randomized mixed-script inputs', function () {
+    $rng = new Randomizer(new Mt19937(77));
+    $tokenizer = new Tokenizer;
+    $chunks = [
+        'Hello',
+        'world_123',
+        'Café',
+        'Привет',
+        '你',
+        '好',
+        '世',
+        '界',
+        'こ',
+        'ん',
+        '안',
+        'ㄅ',
+        '👨‍👩‍👧‍👦',
+        '🎉',
+        ' ',
+        "\t",
+        "\n",
+        "\r\n",
+        "\r",
+    ];
+
+    for ($trial = 0; $trial < 40; $trial++) {
+        $input = '';
+        $count = $rng->getInt(0, 20);
+
+        for ($i = 0; $i < $count; $i++) {
+            $input .= $chunks[$rng->getInt(0, count($chunks) - 1)];
+        }
+
+        $tokens = $tokenizer->tokenize($input);
+
+        expect(implode('', $tokens))->toBe(trim(str_replace(["\r\n", "\r"], "\n", $input)));
+    }
 });

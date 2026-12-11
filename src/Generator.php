@@ -174,10 +174,16 @@ final class Generator
 
     private function encode(GdImage $image, ?string $path = null): bool
     {
-        return match ($this->format) {
-            Format::PNG => imagepng($image, $path),
-            Format::JPEG => imagejpeg($image, $path, $this->quality ?? -1),
-            Format::WEBP => imagewebp($image, $path, $this->quality ?? -1),
-        };
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            return match ($this->format) {
+                Format::PNG => imagepng($image, $path),
+                Format::JPEG => imagejpeg($image, $path, $this->quality ?? -1),
+                Format::WEBP => imagewebp($image, $path, $this->quality ?? -1),
+            };
+        } finally {
+            restore_error_handler();
+        }
     }
 }

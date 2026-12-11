@@ -6,6 +6,7 @@ use Yilanboy\Preview\Canvas\Background;
 use Yilanboy\Preview\Canvas\Enums\Margin;
 use Yilanboy\Preview\Canvas\Enums\Size;
 use Yilanboy\Preview\Exceptions\InvalidInput;
+use Yilanboy\Preview\Exceptions\PreviewException;
 use Yilanboy\Preview\Exceptions\RenderFailure;
 use Yilanboy\Preview\Generator;
 
@@ -77,7 +78,8 @@ it('does not leak an output buffer when rendering fails in bytes', function () {
     $levelBefore = ob_get_level();
 
     $generator = new Generator(
-        background: new class implements Background {
+        background: new class implements Background
+        {
             public function draw(GdImage $image, int $width, int $height): void
             {
                 throw new RenderFailure('Background failure');
@@ -89,4 +91,28 @@ it('does not leak an output buffer when rendering fails in bytes', function () {
         ->toThrow(RenderFailure::class, 'Background failure')
         ->and(ob_get_level())
         ->toBe($levelBefore);
+});
+
+it('throws RenderFailure instead of leaking PHP warnings when save path is invalid', function () {
+    set_error_handler(static function (int $severity, string $message, string $file, int $line): bool {
+        throw new ErrorException($message, 0, $severity, $file, $line);
+    });
+
+    try {
+        $caught = null;
+
+        try {
+            new Generator()
+                ->dimensions(40, 40)
+                ->save('/nonexistent_dir_preview_test/out.png');
+        } catch (Throwable $e) {
+            $caught = $e;
+        }
+
+        expect($caught)
+            ->toBeInstanceOf(RenderFailure::class)
+            ->toBeInstanceOf(PreviewException::class);
+    } finally {
+        restore_error_handler();
+    }
 });
