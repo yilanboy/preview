@@ -13,13 +13,15 @@ it('throws when the file does not exist', function () {
 })->throws(InvalidInput::class, 'Background image not found');
 
 it('throws when the file exists but is not a valid image', function () {
-    $fake = tempnam(sys_get_temp_dir(), 'preview_').'.png';
+    $fake = tempPath();
     file_put_contents($fake, 'this is not a png');
 
     try {
         new Image($fake);
     } finally {
-        unlink($fake);
+        if (is_file($fake)) {
+            unlink($fake);
+        }
     }
 })->throws(InvalidInput::class, 'Invalid background image');
 
@@ -60,17 +62,28 @@ it('throws when the tint color is invalid', function () {
 })->throws(InvalidInput::class, 'Invalid color: not-a-color');
 
 it('decodes the source image only once across draws', function () {
-    $tmp = tempnam(sys_get_temp_dir(), 'preview_').'.png';
+    $tmp = tempPath();
     copy(__DIR__.'/../../Fixtures/images/snapshot.png', $tmp);
 
-    $bg = new Image($tmp);
-    $canvas = imagecreatetruecolor(100, 100);
-    $bg->draw($canvas, 100, 100);
+    try {
+        $bg = new Image($tmp);
+        $canvas = imagecreatetruecolor(100, 100);
 
-    // A second draw can only succeed by reusing the cached decode.
-    unlink($tmp);
+        if ($canvas === false) {
+            throw new RuntimeException('Failed to create test canvas');
+        }
 
-    expect(fn () => $bg->draw($canvas, 100, 100))->not->toThrow(Exception::class);
+        $bg->draw($canvas, 100, 100);
+
+        // A second draw can only succeed by reusing the cached decode.
+        unlink($tmp);
+
+        expect(fn () => $bg->draw($canvas, 100, 100))->not->toThrow(Exception::class);
+    } finally {
+        if (is_file($tmp)) {
+            unlink($tmp);
+        }
+    }
 });
 
 it('preserves tint color in transparent areas across all fit modes when opacity < 1.0', function (ImageFit $fit) {
