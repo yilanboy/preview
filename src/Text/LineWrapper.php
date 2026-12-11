@@ -50,7 +50,7 @@ final readonly class LineWrapper
     }
 
     /**
-     * @param  array<int, string>  $pieces
+     * @param  list<string>  $pieces
      * @return array<int, list<string>>
      */
     private function splitParagraphs(array $pieces): array

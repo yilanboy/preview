@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Yilanboy\Preview\Text;
 
-use CurlHandle;
 use CurlMultiHandle;
 use Throwable;
 use Yilanboy\Preview\Text\Enums\Font;
@@ -64,7 +63,7 @@ final readonly class FontDownloader
                 $transfers[] = $transfer;
             }
 
-            $errors = self::executeMulti($multi);
+            $errors = self::executeMulti($multi, $transfers);
 
             foreach ($transfers as $transfer) {
                 $transfer->closeStream();
@@ -81,9 +80,10 @@ final readonly class FontDownloader
     }
 
     /**
+     * @param  list<FontTransfer>  $transfers
      * @return array<int, string>
      */
-    private static function executeMulti(CurlMultiHandle $multi): array
+    private static function executeMulti(CurlMultiHandle $multi, array $transfers): array
     {
         $errors = [];
         $active = null;
@@ -92,16 +92,16 @@ final readonly class FontDownloader
             $status = curl_multi_exec($multi, $active);
 
             while (is_array($info = curl_multi_info_read($multi))) {
-                $handle = $info['handle'];
+                $transfer = array_find($transfers, static fn (FontTransfer $t): bool => $t->handle === $info['handle']);
 
-                if ($handle instanceof CurlHandle) {
-                    curl_multi_remove_handle($multi, $handle);
+                if ($transfer !== null) {
+                    curl_multi_remove_handle($multi, $transfer->handle);
 
                     if ($info['result'] !== CURLE_OK) {
-                        $message = curl_error($handle);
-                        $errors[spl_object_id($handle)] = $message !== ''
+                        $message = curl_error($transfer->handle);
+                        $errors[spl_object_id($transfer->handle)] = $message !== ''
                             ? $message
-                            : (curl_strerror($info['result']) ?? 'Unknown cURL error');
+                            : curl_strerror($info['result']) ?? 'Unknown cURL error';
                     }
                 }
             }

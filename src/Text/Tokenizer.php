@@ -22,7 +22,7 @@ final readonly class Tokenizer
      *    cluster, since these scripts may wrap between any two characters.
      *  - Whitespace and other grapheme clusters (punctuation, emoji) each become a single token.
      *
-     * @return array<string>
+     * @return list<string>
      */
     public function tokenize(string $input): array
     {

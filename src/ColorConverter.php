@@ -51,13 +51,19 @@ final class ColorConverter
             throw new InvalidInput('Invalid hex color');
         }
 
-        $value = (int) hexdec(substr($hex, 1));
-
         return [
-            ($value >> 16) & 0xFF,
-            ($value >> 8) & 0xFF,
-            $value & 0xFF,
+            self::parseChannel($hex, 1),
+            self::parseChannel($hex, 3),
+            self::parseChannel($hex, 5),
         ];
+    }
+
+    /**
+     * @return int<0, 255>
+     */
+    private static function parseChannel(string $hex, int $offset): int
+    {
+        return max(0, min(255, (int) hexdec(substr($hex, $offset, 2))));
     }
 
     /**
