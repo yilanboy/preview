@@ -2,6 +2,14 @@
 
 declare(strict_types=1);
 
+use Yilanboy\Preview\Text\FontStorage;
+
+pest()->beforeEach(function (): void {
+    FontStorage::setStoragePath(__DIR__.'/../fonts');
+})->afterEach(function (): void {
+    FontStorage::reset();
+})->in('Feature', 'Unit/Text');
+
 /*
  |--------------------------------------------------------------------------
  | Test Case
