@@ -125,7 +125,7 @@ final readonly class LineWrapper
         $bestText = $first;
         $bestWidth = $firstWidth;
 
-        while ($lo + 1 < $hi) {
+        while (($lo + 1) < $hi) {
             $mid = intdiv($lo + $hi, 2);
             $candidate = $this->joinSlice($pieces, $start, $mid);
             $candidateWidth = $this->measureWidth($candidate, $fontSize, $fontPath);
