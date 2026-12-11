@@ -16,7 +16,7 @@ it('has a .ttf filename for every font case', function (Font $font) {
 it('resolves font path from the configured storage directory when cached', function (Font $font) {
     $tempDir = sys_get_temp_dir().'/preview-test-font-path';
     if (! is_dir($tempDir)) {
-        mkdir($tempDir, 0777, true);
+        mkdir($tempDir, 0o777, true);
     }
     $targetFile = $tempDir.'/'.$font->value;
     file_put_contents($targetFile, 'dummy-content');
