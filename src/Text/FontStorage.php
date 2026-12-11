@@ -9,7 +9,8 @@ use Yilanboy\Preview\Text\Enums\Font;
 
 final class FontStorage
 {
-    private const string DEFAULT_BASE_URL = 'https://cdn.jsdelivr.net/gh/yilanboy/preview@main/fonts';
+    // Pinned to an immutable release tag so released versions never pick up font changes on main; see Font::sha256().
+    private const string DEFAULT_BASE_URL = 'https://cdn.jsdelivr.net/gh/yilanboy/preview@2.5.0/fonts';
 
     private static ?string $storagePath = null;
 
@@ -37,88 +38,65 @@ final class FontStorage
 
     public static function resolve(Font $font): string
     {
-        $targetPath = self::getStoragePath().'/'.$font->value;
+        $dir = self::getStoragePath();
+        $targetPath = $dir.'/'.$font->value;
 
         if (is_file($targetPath)) {
             return $targetPath;
         }
 
-        return self::download($font);
+        self::ensureDirectory($dir);
+
+        return FileLock::run($targetPath.'.lock', static function () use ($font, $targetPath): string {
+            clearstatcache(true, $targetPath);
+
+            if (is_file($targetPath)) {
+                return $targetPath;
+            }
+
+            return FontDownloader::download($font, self::getBaseUrl(), $targetPath);
+        });
     }
 
     public static function download(Font $font): string
     {
         $dir = self::getStoragePath();
-        if (! is_dir($dir) && ! @mkdir($dir, 0777, true) && ! is_dir($dir)) {
-            throw new RenderFailure("Failed to create font directory: {$dir}");
-        }
+        self::ensureDirectory($dir);
 
         $targetPath = $dir.'/'.$font->value;
-        $tempPath = $targetPath.'.tmp.'.bin2hex(random_bytes(4)).'.ttf';
-        $url = self::getBaseUrl().'/'.$font->value;
 
-        $context = stream_context_create([
-            'http' => [
-                'timeout' => 30,
-                'follow_location' => 1,
-                'header' => "User-Agent: yilanboy-preview\r\n",
-            ],
-            'ssl' => [
-                'verify_peer' => true,
-                'verify_peer_name' => true,
-            ],
-        ]);
-
-        set_error_handler(static fn (): bool => true);
-        try {
-            $fp = fopen($url, 'rb', false, $context);
-        } finally {
-            restore_error_handler();
-        }
-
-        if ($fp === false) {
-            throw new RenderFailure("Failed to download font [{$font->value}] from {$url}");
-        }
-
-        set_error_handler(static fn (): bool => true);
-        try {
-            $out = fopen($tempPath, 'wb');
-        } finally {
-            restore_error_handler();
-        }
-
-        if ($out === false) {
-            fclose($fp);
-            throw new RenderFailure("Failed to open temporary file for writing: {$tempPath}");
-        }
-
-        stream_copy_to_stream($fp, $out);
-        fclose($fp);
-        fclose($out);
-
-        if (! FontValidator::isValidTtf($tempPath)) {
-            @unlink($tempPath);
-            throw new RenderFailure("Downloaded file for [{$font->value}] from {$url} is not a valid TrueType font");
-        }
-
-        if (! @rename($tempPath, $targetPath)) {
-            @unlink($tempPath);
-            throw new RenderFailure("Failed to save font to: {$targetPath}");
-        }
-
-        return $targetPath;
+        return FileLock::run(
+            $targetPath.'.lock',
+            static fn (): string => FontDownloader::download($font, self::getBaseUrl(), $targetPath),
+        );
     }
 
     public static function downloadAll(): void
     {
-        foreach (Font::cases() as $font) {
-            self::download($font);
-        }
+        $dir = self::getStoragePath();
+        self::ensureDirectory($dir);
+
+        FontDownloader::downloadMany(Font::cases(), self::getBaseUrl(), $dir);
     }
 
     public static function reset(): void
     {
         self::$storagePath = null;
         self::$baseUrl = null;
+    }
+
+    private static function ensureDirectory(string $dir): void
+    {
+        set_error_handler(static fn (): bool => true);
+
+        try {
+            $dirReady = is_dir($dir) || mkdir($dir, 0o777, true) || is_dir($dir);
+        } finally {
+            restore_error_handler();
+        }
+
+        if (! $dirReady) {
+            throw new RenderFailure("Failed to create font directory: {$dir}");
+        }
     }
 }

@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace Yilanboy\Preview\Text;
 
+use Yilanboy\Preview\Exceptions\InvalidInput;
+
 final readonly class Tokenizer
 {
     private const string CJK = '\p{Han}\p{Hiragana}\p{Katakana}\p{Hangul}\p{Bopomofo}';
@@ -13,14 +15,14 @@ final readonly class Tokenizer
     /**
      * Tokenize a string into the smallest units at which a line may wrap.
      *
-     * Each token is one unbreakable chunk for wrapText():
+     * Each token is one unbreakable chunk for LineWrapper::wrap():
      *  - Non-CJK word characters (Latin, accented letters, Cyrillic, digits, underscores)
      *    group into whole words (wrap between words).
      *  - CJK scripts (Han, Hiragana, Katakana, Hangul, Bopomofo) split per grapheme
      *    cluster, since these scripts may wrap between any two characters.
      *  - Whitespace and other grapheme clusters (punctuation, emoji) each become a single token.
      *
-     * @return array<string>
+     * @return list<string>
      */
     public function tokenize(string $input): array
     {
@@ -30,7 +32,9 @@ final readonly class Tokenizer
 
         $matches = null;
 
-        preg_match_all(self::REGEX, $input, $matches);
+        if (preg_match_all(self::REGEX, $input, $matches) === false) {
+            throw new InvalidInput('Input text is not valid UTF-8');
+        }
 
         return $matches[0];
     }

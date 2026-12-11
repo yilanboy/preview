@@ -5,46 +5,89 @@ declare(strict_types=1);
 use Yilanboy\Preview\Text\FontValidator;
 
 it('accepts a real TrueType font file', function () {
-    $validTtf = tempnam(sys_get_temp_dir(), 'valid').'.ttf';
-    file_put_contents($validTtf, hex2bin('00010000').'valid-header-and-body');
+    $validTtf = __DIR__.'/../../Fixtures/fonts/inter-regular.ttf';
 
-    expect(FontValidator::isValidTtf($validTtf))->toBeTrue();
+    expect(FontValidator::isValidFont($validTtf))->toBeTrue();
+});
 
-    unlink($validTtf);
+it('accepts a real OpenType font file', function () {
+    $validOtf = __DIR__.'/../../Fixtures/fonts/inter-regular.otf';
+
+    expect(FontValidator::isValidFont($validOtf))->toBeTrue();
 });
 
 it('rejects a path that does not exist', function () {
-    expect(FontValidator::isValidTtf('/no/such/font.ttf'))->toBeFalse();
+    expect(FontValidator::isValidFont('/no/such/font.ttf'))->toBeFalse();
 });
 
-it('rejects a non-ttf extension', function () {
-    expect(FontValidator::isValidTtf(__FILE__))->toBeFalse();
+it('rejects a non-font file', function () {
+    expect(FontValidator::isValidFont(__FILE__))->toBeFalse();
 });
 
-it('rejects a file with a faked .ttf extension', function () {
-    $fake = tempnam(sys_get_temp_dir(), 'fake').'.ttf';
-    file_put_contents($fake, 'this is not a font');
+it('rejects a file with a valid TTF header but invalid body', function () {
+    $fakeTtf = sys_get_temp_dir().'/preview_fake_'.bin2hex(random_bytes(4)).'.ttf';
+    file_put_contents($fakeTtf, "\x00\x01\x00\x00".'not-a-real-font-body');
 
-    expect(FontValidator::isValidTtf($fake))->toBeFalse();
-
-    unlink($fake);
+    try {
+        expect(FontValidator::isValidFont($fakeTtf))->toBeFalse();
+    } finally {
+        @unlink($fakeTtf);
+    }
 });
 
-it('rejects an OpenType (OTTO) font masquerading as .ttf', function () {
-    $otf = tempnam(sys_get_temp_dir(), 'otf').'.ttf';
-    // 'OTTO' sfnt tag followed by padding.
-    file_put_contents($otf, "OTTO\x00\x00\x00\x00");
+it('rejects a file with a valid OTF header but invalid body', function () {
+    $fakeOtf = sys_get_temp_dir().'/preview_fake_'.bin2hex(random_bytes(4)).'.otf';
+    file_put_contents($fakeOtf, "OTTO\x00\x00\x00\x00");
 
-    expect(FontValidator::isValidTtf($otf))->toBeFalse();
+    try {
+        expect(FontValidator::isValidFont($fakeOtf))->toBeFalse();
+    } finally {
+        @unlink($fakeOtf);
+    }
+});
 
-    unlink($otf);
+it('rejects a truncated real font file', function () {
+    $truncated = sys_get_temp_dir().'/preview_trunc_'.bin2hex(random_bytes(4)).'.ttf';
+    $partial = file_get_contents(__DIR__.'/../../Fixtures/fonts/inter-regular.ttf', length: 512);
+    file_put_contents($truncated, $partial !== false ? $partial : '');
+
+    try {
+        expect(FontValidator::isValidFont($truncated))->toBeFalse();
+    } finally {
+        @unlink($truncated);
+    }
+});
+
+it('rejects a half-downloaded font whose glyf table is truncated', function () {
+    $truncated = sys_get_temp_dir().'/preview_half_trunc_'.bin2hex(random_bytes(4)).'.ttf';
+    $full = (string) file_get_contents(__DIR__.'/../../../fonts/inter.ttf');
+    file_put_contents($truncated, substr($full, 0, intdiv(strlen($full), 2)));
+
+    try {
+        expect(FontValidator::isValidFont($truncated))->toBeFalse();
+    } finally {
+        @unlink($truncated);
+    }
+});
+
+it('rejects a TrueType Collection (ttcf) header', function () {
+    $ttc = sys_get_temp_dir().'/preview_ttc_'.bin2hex(random_bytes(4)).'.ttc';
+    file_put_contents($ttc, "ttcf\x00\x01\x00\x00");
+
+    try {
+        expect(FontValidator::isValidFont($ttc))->toBeFalse();
+    } finally {
+        @unlink($ttc);
+    }
 });
 
 it('rejects a file shorter than the header', function () {
-    $short = tempnam(sys_get_temp_dir(), 'short').'.ttf';
+    $short = sys_get_temp_dir().'/preview_short_'.bin2hex(random_bytes(4)).'.ttf';
     file_put_contents($short, "\x00\x01"); // only 2 of the 4 header bytes
 
-    expect(FontValidator::isValidTtf($short))->toBeFalse();
-
-    unlink($short);
+    try {
+        expect(FontValidator::isValidFont($short))->toBeFalse();
+    } finally {
+        @unlink($short);
+    }
 });

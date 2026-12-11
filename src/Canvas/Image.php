@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Yilanboy\Preview\Canvas;
 
+use finfo;
 use GdImage;
 use Yilanboy\Preview\Canvas\Enums\ImageFit;
 use Yilanboy\Preview\ColorConverter;
@@ -20,7 +21,7 @@ final class Image implements Background
         public readonly float $opacity = 1.0,
         public readonly string $tint = '#000000',
     ) {
-        if ($opacity < 0.0 || $opacity > 1.0) {
+        if (! ($opacity >= 0.0 && $opacity <= 1.0)) {
             throw new InvalidInput('Opacity must be between 0.0 and 1.0');
         }
 
@@ -28,13 +29,13 @@ final class Image implements Background
             throw new InvalidInput("Background image not found: {$path}");
         }
 
-        if (! ImageValidator::isValidImage($path)) {
+        $mime = new finfo(FILEINFO_MIME_TYPE)->file($path);
+
+        if (! in_array($mime, ['image/png', 'image/jpeg'], true)) {
             throw new InvalidInput("Invalid background image: {$path}");
         }
 
-        if (! ColorConverter::isValidColor($tint)) {
-            throw new InvalidInput("Invalid color: {$tint}");
-        }
+        ColorConverter::toRgb($tint);
     }
 
     public function draw(GdImage $image, int $width, int $height): void
@@ -44,18 +45,8 @@ final class Image implements Background
             new Solid($this->tint)->draw($image, $width, $height);
         }
 
-        $src = $this->decoded();
-
-        $srcWidth = imagesx($src);
-        $srcHeight = imagesy($src);
-        $pct = (int) round($this->opacity * 100);
-
-        match ($this->fit) {
-            ImageFit::Stretch => $this->stretch($image, $src, $width, $height, $srcWidth, $srcHeight, $pct),
-            ImageFit::Cover => $this->cover($image, $src, $width, $height, $srcWidth, $srcHeight, $pct),
-            ImageFit::Contain => $this->contain($image, $src, $width, $height, $srcWidth, $srcHeight, $pct),
-            ImageFit::Tile => $this->tile($image, $src, $width, $height, $srcWidth, $srcHeight, $pct),
-        };
+        new ImageRenderer($this->fit, $this->opacity, $this->tint)
+            ->draw($image, $this->decoded(), max(1, $width), max(1, $height));
     }
 
     /**
@@ -81,106 +72,5 @@ final class Image implements Background
         }
 
         return $this->decoded = $src;
-    }
-
-    private function stretch(
-        GdImage $dst,
-        GdImage $src,
-        int $dstWidth,
-        int $dstHeight,
-        int $srcWidth,
-        int $srcHeight,
-        int $pct,
-    ): void {
-        $this->blendResized($dst, $src, 0, 0, $dstWidth, $dstHeight, $srcWidth, $srcHeight, $pct);
-    }
-
-    private function cover(
-        GdImage $dst,
-        GdImage $src,
-        int $dstWidth,
-        int $dstHeight,
-        int $srcWidth,
-        int $srcHeight,
-        int $pct,
-    ): void {
-        $scale = max($dstWidth / $srcWidth, $dstHeight / $srcHeight);
-        $newWidth = (int) round($srcWidth * $scale);
-        $newHeight = (int) round($srcHeight * $scale);
-        $offsetX = (int) round(($dstWidth - $newWidth) / 2);
-        $offsetY = (int) round(($dstHeight - $newHeight) / 2);
-
-        $this->blendResized($dst, $src, $offsetX, $offsetY, $newWidth, $newHeight, $srcWidth, $srcHeight, $pct);
-    }
-
-    private function contain(
-        GdImage $dst,
-        GdImage $src,
-        int $dstWidth,
-        int $dstHeight,
-        int $srcWidth,
-        int $srcHeight,
-        int $pct,
-    ): void {
-        $scale = min($dstWidth / $srcWidth, $dstHeight / $srcHeight);
-        $newWidth = (int) round($srcWidth * $scale);
-        $newHeight = (int) round($srcHeight * $scale);
-        $offsetX = (int) round(($dstWidth - $newWidth) / 2);
-        $offsetY = (int) round(($dstHeight - $newHeight) / 2);
-
-        $this->blendResized($dst, $src, $offsetX, $offsetY, $newWidth, $newHeight, $srcWidth, $srcHeight, $pct);
-    }
-
-    private function tile(
-        GdImage $dst,
-        GdImage $src,
-        int $dstWidth,
-        int $dstHeight,
-        int $srcWidth,
-        int $srcHeight,
-        int $pct,
-    ): void {
-        for ($y = 0; $y < $dstHeight; $y += $srcHeight) {
-            for ($x = 0; $x < $dstWidth; $x += $srcWidth) {
-                if ($pct === 100) {
-                    imagecopy($dst, $src, $x, $y, 0, 0, $srcWidth, $srcHeight);
-
-                    continue;
-                }
-
-                imagecopymerge($dst, $src, $x, $y, 0, 0, $srcWidth, $srcHeight, $pct);
-            }
-        }
-    }
-
-    private function blendResized(
-        GdImage $dst,
-        GdImage $src,
-        int $dstX,
-        int $dstY,
-        int $newWidth,
-        int $newHeight,
-        int $srcWidth,
-        int $srcHeight,
-        int $pct,
-    ): void {
-        if ($pct === 100) {
-            imagecopyresampled($dst, $src, $dstX, $dstY, 0, 0, $newWidth, $newHeight, $srcWidth, $srcHeight);
-
-            return;
-        }
-
-        if ($newWidth < 1 || $newHeight < 1) {
-            throw new RenderFailure('Resized image dimensions must be at least 1');
-        }
-
-        $resized = imagecreatetruecolor($newWidth, $newHeight);
-
-        if ($resized === false) {
-            throw new RenderFailure('Failed to allocate intermediate image buffer');
-        }
-
-        imagecopyresampled($resized, $src, 0, 0, 0, 0, $newWidth, $newHeight, $srcWidth, $srcHeight);
-        imagecopymerge($dst, $resized, $dstX, $dstY, 0, 0, $newWidth, $newHeight, $pct);
     }
 }

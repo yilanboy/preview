@@ -2,10 +2,9 @@
 
 declare(strict_types=1);
 
-namespace Yilanboy\Preview\Text;
+namespace Yilanboy\Preview\Text\Data;
 
-use Yilanboy\Preview\Text\Enums\Alignment;
-use Yilanboy\Preview\Text\Enums\Position;
+use Yilanboy\Preview\Text\TextBlock;
 
 /**
  * A measured TextBlock: wrapped lines plus the vertical metrics needed to place
@@ -17,14 +16,10 @@ final readonly class MeasuredBlock
      * @param  array<int, MeasuredLine>  $lines
      */
     public function __construct(
-        public string $fontPath,
-        public int $fontSize,
+        public TextBlock $block,
         public array $lines,
         public int $lineAdvance,
         public int $ascent,
         public int $height,
-        public Position $position,
-        public string $color,
-        public Alignment $alignment,
     ) {}
 }

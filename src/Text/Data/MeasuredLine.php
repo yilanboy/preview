@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Yilanboy\Preview\Text;
+namespace Yilanboy\Preview\Text\Data;
 
 /**
  * A wrapped line of text together with its pixel width, measured once during

@@ -6,28 +6,30 @@ namespace Yilanboy\Preview\Text;
 
 final readonly class FontValidator
 {
-    // sfnt version tag (hex) of a TrueType font. OpenType ('OTTO') is excluded.
-    private const string VALID_TTF_HEADER = '00010000';
+    private const string VALID_TTF_HEADER = "\x00\x01\x00\x00";
 
-    public static function isValidTtf(string $filePath): bool
+    public static function isValidFont(string $filePath): bool
     {
         if (! is_file($filePath) || ! is_readable($filePath)) {
             return false;
         }
 
-        if (strtolower(pathinfo($filePath, PATHINFO_EXTENSION)) !== 'ttf') {
+        $header = file_get_contents($filePath, length: 4);
+        if (! in_array($header, [self::VALID_TTF_HEADER, 'OTTO', 'true'], true)) {
             return false;
         }
 
-        $handle = fopen($filePath, 'rb');
-        if ($handle === false) {
+        set_error_handler(static fn (): bool => true);
+        try {
+            $box = imagettfbbox(12, 0, $filePath, 'A');
+        } finally {
+            restore_error_handler();
+        }
+
+        if ($box === false) {
             return false;
         }
 
-        // Check the file header (prevent fake file extension).
-        $header = bin2hex((string) fread($handle, 4));
-        fclose($handle);
-
-        return $header === self::VALID_TTF_HEADER;
+        return ((int) $box[2] - (int) $box[0]) > 0 && ((int) $box[1] - (int) $box[7]) > 0;
     }
 }

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Yilanboy\Preview;
 
 use GdImage;
+use Throwable;
 use Yilanboy\Preview\Canvas\Background;
 use Yilanboy\Preview\Canvas\Enums\Format;
 use Yilanboy\Preview\Canvas\Enums\Margin;
@@ -12,8 +13,8 @@ use Yilanboy\Preview\Canvas\Enums\Size;
 use Yilanboy\Preview\Canvas\Solid;
 use Yilanboy\Preview\Exceptions\InvalidInput;
 use Yilanboy\Preview\Exceptions\RenderFailure;
-use Yilanboy\Preview\Text\Surveyor;
 use Yilanboy\Preview\Text\TextBlock;
+use Yilanboy\Preview\Text\TextLayout;
 use Yilanboy\Preview\Text\Writer;
 
 final class Generator
@@ -35,11 +36,15 @@ final class Generator
     /** @var int<0, 100>|null */
     private ?int $quality = null;
 
+    private readonly TextLayout $layout;
+
+    private readonly Writer $writer;
+
     public function __construct(
         private Background $background = new Solid(color: '#f9fafb'),
-        private readonly Surveyor $surveyor = new Surveyor,
-        private readonly Writer $writer = new Writer,
     ) {
+        $this->layout = new TextLayout;
+        $this->writer = new Writer;
         $this->size(Size::OpenGraph);
     }
 
@@ -108,26 +113,33 @@ final class Generator
 
     public function output(): void
     {
-        $image = $this->render();
+        $bytes = $this->bytes();
         header('Content-Type: '.$this->format->mimeType());
-        $this->format->write($image, quality: $this->quality);
+        echo $bytes;
     }
 
     public function save(string $path): void
     {
-        $image = $this->render();
-        $this->format->write($image, $path, $this->quality);
+        $this->encode($this->render(), $path);
     }
 
     public function bytes(): string
     {
-        ob_start();
         $image = $this->render();
-        $this->format->write($image, quality: $this->quality);
-        $imageData = ob_get_clean();
+
+        ob_start();
+
+        try {
+            $this->encode($image);
+
+            $imageData = ob_get_clean();
+        } catch (Throwable $e) {
+            ob_end_clean();
+            throw $e;
+        }
 
         if ($imageData === false) {
-            throw new RenderFailure('Failed to get image data');
+            throw new RenderFailure('Failed to encode image');
         }
 
         return $imageData;
@@ -146,12 +158,40 @@ final class Generator
         // remove empty text blocks
         $blocks = array_filter([$this->title, $this->description]);
 
-        $lines = $this->surveyor->place($this->width, $this->height, $this->margin->value, $blocks);
+        $lines = $this->layout->place($this->width, $this->height, $this->margin->value, $blocks);
 
         foreach ($lines as $line) {
             $this->writer->stamp($image, $line);
         }
 
         return $image;
+    }
+
+    private function encode(GdImage $image, ?string $path = null): void
+    {
+        /** @var ?string $error */
+        $error = null;
+
+        set_error_handler(static function (int $severity, string $message) use (&$error): bool {
+            $error ??= $message;
+
+            return true;
+        });
+
+        try {
+            $ok = match ($this->format) {
+                Format::PNG => imagepng($image, $path),
+                Format::JPEG => imagejpeg($image, $path, $this->quality ?? -1),
+                Format::WEBP => imagewebp($image, $path, $this->quality ?? -1),
+            };
+        } finally {
+            restore_error_handler();
+        }
+
+        if (! $ok) {
+            $reason = $error !== null ? ": {$error}" : '';
+
+            throw new RenderFailure("Failed to write image in {$this->format->name} format{$reason}");
+        }
     }
 }

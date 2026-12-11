@@ -220,7 +220,8 @@ Available customization enums live under `Yilanboy\Preview\Text\Enums`:
 | `Font`       | `Inter` · `InterMedium` · `Roboto` · `RobotoMedium` · `JetBrainsMono` · `JetBrainsMonoMedium` · `NotoSans` · `NotoSansMedium` · `NotoSansSC` · `NotoSansSCMedium` · `NotoSansTC` · `NotoSansTCMedium` · `NotoSansJP` · `NotoSansJPMedium` |
 | `FontSize`   | `ExtraSmall` (24) · `Small` (32) · `Medium` (50) · `Large` (64) · `ExtraLarge` (80) · `Huge` (100)                                                                                                                                        |
 | `Alignment`  | `Left` · `Center` · `Right`                                                                                                                                                                                                               |
-| `LineHeight` | `Snug` (1.15) · `Normal` (1.3) · `Relaxed` (1.5) · `Loose` (1.75)                                                                                                                                                                         |
+| `Position`   | `Top` · `Center` · `Bottom`                                                                                                                                                                                                               |
+| `LineHeight` | `Tight` (1.0) · `Snug` (1.1) · `Normal` (1.25) · `Relaxed` (1.45) · `Loose` (1.7)                                                                                                                                                         |
 
 ### Fonts & On-Demand Downloading
 
@@ -281,8 +282,10 @@ RUN php -r "require 'vendor/autoload.php'; \Yilanboy\Preview\Text\FontStorage::d
 
 #### Custom CDN Base URL
 
-Fonts are downloaded by default from jsDelivr CDN (`https://cdn.jsdelivr.net/gh/yilanboy/preview@main/fonts`). You can
-configure a custom base URL or internal mirror:
+Fonts are downloaded by default from jsDelivr CDN, pinned to a release tag of this repository's `fonts/` directory.
+Every downloaded file is checked against a SHA-256 hash built into the package; a mismatch throws a `RenderFailure` and
+nothing is saved. You can configure a custom base URL or internal mirror, which must serve byte-identical copies of the
+files in `fonts/`:
 
 ```php
 use Yilanboy\Preview\Text\FontStorage;
@@ -305,10 +308,27 @@ $generator->title(new TextBlock(
 ));
 ```
 
+### Position
+
+`Position` controls where the text block is anchored vertically within the margins (`Top`, `Center`, or `Bottom`).
+`TextBlock` defaults to `Position::Center`. When multiple blocks share the same `Position` (such as a `title` and
+`description`), they are stacked in order and anchored as a single group so they never overlap.
+
+```php
+use Yilanboy\Preview\Text\Enums\Position;
+use Yilanboy\Preview\Text\TextBlock;
+
+$generator->title(new TextBlock(
+    text: 'Preview',
+    position: Position::Top,
+));
+```
+
 ### Line Height
 
-When text wraps to multiple lines, `LineHeight` controls the spacing between them. The value is a unit-less multiplier
-of the text's font size (CSS `line-height` semantics). `TextBlock` defaults to `LineHeight::Normal` (1.3×).
+When text wraps to multiple lines, `LineHeight` controls the spacing between them. The multiplier scales the font's
+natural single-line box (`1.0×` is single spacing with no overlap). `TextBlock` defaults to `LineHeight::Normal`
+(`1.25×`).
 
 ```php
 use Yilanboy\Preview\Text\Enums\LineHeight;
@@ -322,10 +342,11 @@ $generator->description(new TextBlock(
 
 | Preset    | Multiplier |
 | --------- | ---------- |
-| `Snug`    | 1.15×      |
-| `Normal`  | 1.3×       |
-| `Relaxed` | 1.5×       |
-| `Loose`   | 1.75×      |
+| `Tight`   | 1.0×       |
+| `Snug`    | 1.1×       |
+| `Normal`  | 1.25×      |
+| `Relaxed` | 1.45×      |
+| `Loose`   | 1.7×       |
 
 ### Custom Fonts
 
@@ -340,16 +361,14 @@ new TextBlock(
 );
 ```
 
-Only TrueType (`.ttf`) files are supported. OpenType (`.otf`) is rejected. A path is accepted only when **all** of
-the following hold:
+TrueType (`.ttf`) and OpenType (`.otf`) single-font files are supported (font collections such as `.ttc` are excluded). A path is accepted only when **all** of the following hold:
 
 - the file exists and is readable;
-- the extension is `.ttf` (case-insensitive);
-- the file's first 4 bytes are the TrueType `sfnt` header (`0x00010000`) — this is what rejects an `.otf` renamed to
-  `.ttf`, whose header is `OTTO`.
+- the file's first 4 bytes are a supported `sfnt` header (`0x00010000`, `OTTO`, or `true`);
+- GD (`imagettfbbox`) can load and measure the font without errors.
 
-If the path is not a valid TrueType font, the constructor throws an `InvalidInput` exception with the message
-`The font path is not a valid TrueType font file`. Validation runs in the constructor, so an invalid `TextBlock` can
+If the path is not a valid font file, the constructor throws an `InvalidInput` exception with the message
+`The font path is not a valid font file`. Validation runs in the constructor, so an invalid `TextBlock` can
 never exist — construction fails fast.
 
 > **Security:** the font path is read straight off disk and is treated as trusted input. It must come from you, the
@@ -448,7 +467,7 @@ composer check
 ### Snapshot Testing
 
 The image tests use snapshot testing: each test generates a PNG and compares it against a stored reference image in
-`tests/Fixtures/`. The comparison is tolerant rather than pixel-exact — it ignores anti-aliasing noise that differs
+`tests/Fixtures/images/`. The comparison is tolerant rather than pixel-exact — it ignores anti-aliasing noise that differs
 between macOS and Linux FreeType builds, while still catching real rendering changes (different text, color, or layout).
 
 When you make an intentional change to rendering output, regenerate the fixtures by setting the `UPDATE_SNAPSHOTS`
@@ -458,6 +477,6 @@ environment variable (any non-empty value other than `0` works):
 UPDATE_SNAPSHOTS=1 composer tests
 ```
 
-Each snapshot test detects the variable and overwrites its fixture in `tests/Fixtures/` with the freshly generated
+Each snapshot test detects the variable and overwrites its fixture in `tests/Fixtures/images/` with the freshly generated
 image. Always open the regenerated PNGs and confirm they look correct before committing — once a fixture is updated,
 it becomes the new source of truth.

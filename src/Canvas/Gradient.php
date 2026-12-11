@@ -27,8 +27,8 @@ final readonly class Gradient implements Background
 
     public function draw(GdImage $image, int $width, int $height): void
     {
-        $from = ColorConverter::hexToRgb(ColorConverter::toHex($this->from));
-        $to = ColorConverter::hexToRgb(ColorConverter::toHex($this->to));
+        $from = ColorConverter::toRgb($this->from);
+        $to = ColorConverter::toRgb($this->to);
 
         match ($this->direction) {
             GradientDirection::Vertical => $this->fillVertical($image, $width, $height, $from, $to),

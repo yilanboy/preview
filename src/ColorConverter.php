@@ -28,7 +28,7 @@ final class ColorConverter
      */
     public static function isValidHex(string $hex): bool
     {
-        return preg_match('/^#[a-f0-9]{6}$/i', $hex) === 1;
+        return preg_match('/^#[a-f0-9]{6}\z/i', $hex) === 1;
     }
 
     /**
@@ -37,7 +37,7 @@ final class ColorConverter
      */
     public static function isValidColor(string $color): bool
     {
-        return self::isValidHex($color) || isset(self::NAMES[strtolower($color)]);
+        return self::isValidHex($color) || array_key_exists(strtolower($color), self::NAMES);
     }
 
     /**
@@ -51,10 +51,19 @@ final class ColorConverter
             throw new InvalidInput('Invalid hex color');
         }
 
-        /** @var array{0: int<0, 255>, 1: int<0, 255>, 2: int<0, 255>} $rgb */
-        $rgb = sscanf($hex, '#%02x%02x%02x');
+        return [
+            self::parseChannel($hex, 1),
+            self::parseChannel($hex, 3),
+            self::parseChannel($hex, 5),
+        ];
+    }
 
-        return $rgb;
+    /**
+     * @return int<0, 255>
+     */
+    private static function parseChannel(string $hex, int $offset): int
+    {
+        return max(0, min(255, (int) hexdec(substr($hex, $offset, 2))));
     }
 
     /**
@@ -71,5 +80,19 @@ final class ColorConverter
     public static function toHex(string $color): string
     {
         return self::isValidHex($color) ? $color : self::nameToHex($color);
+    }
+
+    /**
+     * Convert a hex code or known color name to RGB channels.
+     *
+     * @return array{0: int<0, 255>, 1: int<0, 255>, 2: int<0, 255>}
+     */
+    public static function toRgb(string $color): array
+    {
+        if (! self::isValidColor($color)) {
+            throw new InvalidInput("Invalid color: {$color}");
+        }
+
+        return self::hexToRgb(self::toHex($color));
     }
 }

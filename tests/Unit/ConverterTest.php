@@ -64,3 +64,23 @@ it('rejects an unknown name or malformed hex as a color', function () {
         ->and(ColorConverter::isValidColor(''))
         ->toBeFalse();
 });
+
+it('rejects an hex with a newline', function () {
+    expect(ColorConverter::isValidHex("#ffffff\n"))
+        ->toBeFalse()
+        ->and(ColorConverter::isValidColor("#ffffff\r"))
+        ->toBeFalse();
+});
+
+it('converts a valid hex or color name to RGB channels', function () {
+    expect(ColorConverter::toRgb('#10b981'))
+        ->toBe([16, 185, 129])
+        ->and(ColorConverter::toRgb('White'))
+        ->toBe([255, 255, 255])
+        ->and(ColorConverter::toRgb('black'))
+        ->toBe([0, 0, 0]);
+});
+
+it('throws InvalidInput when converting an invalid color to RGB', function () {
+    ColorConverter::toRgb('not-a-color');
+})->throws(InvalidInput::class, 'Invalid color: not-a-color');
