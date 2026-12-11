@@ -220,7 +220,8 @@ Available customization enums live under `Yilanboy\Preview\Text\Enums`:
 | `Font`       | `Inter` · `InterMedium` · `Roboto` · `RobotoMedium` · `JetBrainsMono` · `JetBrainsMonoMedium` · `NotoSans` · `NotoSansMedium` · `NotoSansSC` · `NotoSansSCMedium` · `NotoSansTC` · `NotoSansTCMedium` · `NotoSansJP` · `NotoSansJPMedium` |
 | `FontSize`   | `ExtraSmall` (24) · `Small` (32) · `Medium` (50) · `Large` (64) · `ExtraLarge` (80) · `Huge` (100)                                                                                                                                        |
 | `Alignment`  | `Left` · `Center` · `Right`                                                                                                                                                                                                               |
-| `LineHeight` | `Snug` (1.15) · `Normal` (1.3) · `Relaxed` (1.5) · `Loose` (1.75)                                                                                                                                                                         |
+| `Position`   | `Top` · `Center` · `Bottom`                                                                                                                                                                                                               |
+| `LineHeight` | `Tight` (1.0) · `Snug` (1.1) · `Normal` (1.25) · `Relaxed` (1.45) · `Loose` (1.7)                                                                                                                                                         |
 
 ### Fonts & On-Demand Downloading
 
@@ -305,10 +306,27 @@ $generator->title(new TextBlock(
 ));
 ```
 
+### Position
+
+`Position` controls where the text block is anchored vertically within the margins (`Top`, `Center`, or `Bottom`).
+`TextBlock` defaults to `Position::Center`. When multiple blocks share the same `Position` (such as a `title` and
+`description`), they are stacked in order and anchored as a single group so they never overlap.
+
+```php
+use Yilanboy\Preview\Text\Enums\Position;
+use Yilanboy\Preview\Text\TextBlock;
+
+$generator->title(new TextBlock(
+    text: 'Preview',
+    position: Position::Top,
+));
+```
+
 ### Line Height
 
-When text wraps to multiple lines, `LineHeight` controls the spacing between them. The value is a unit-less multiplier
-of the text's font size (CSS `line-height` semantics). `TextBlock` defaults to `LineHeight::Normal` (1.3×).
+When text wraps to multiple lines, `LineHeight` controls the spacing between them. The multiplier scales the font's
+natural single-line box (`1.0×` is single spacing with no overlap). `TextBlock` defaults to `LineHeight::Normal`
+(`1.25×`).
 
 ```php
 use Yilanboy\Preview\Text\Enums\LineHeight;
@@ -322,10 +340,11 @@ $generator->description(new TextBlock(
 
 | Preset    | Multiplier |
 | --------- | ---------- |
-| `Snug`    | 1.15×      |
-| `Normal`  | 1.3×       |
-| `Relaxed` | 1.5×       |
-| `Loose`   | 1.75×      |
+| `Tight`   | 1.0×       |
+| `Snug`    | 1.1×       |
+| `Normal`  | 1.25×      |
+| `Relaxed` | 1.45×      |
+| `Loose`   | 1.7×       |
 
 ### Custom Fonts
 
