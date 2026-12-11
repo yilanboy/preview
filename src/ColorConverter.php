@@ -81,4 +81,18 @@ final class ColorConverter
     {
         return self::isValidHex($color) ? $color : self::nameToHex($color);
     }
+
+    /**
+     * Convert a hex code or known color name to RGB channels.
+     *
+     * @return array{0: int<0, 255>, 1: int<0, 255>, 2: int<0, 255>}
+     */
+    public static function toRgb(string $color): array
+    {
+        if (! self::isValidColor($color)) {
+            throw new InvalidInput("Invalid color: {$color}");
+        }
+
+        return self::hexToRgb(self::toHex($color));
+    }
 }

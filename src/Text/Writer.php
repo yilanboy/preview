@@ -22,7 +22,7 @@ final readonly class Writer
             angle: 0,
             x: $line->x,
             y: $line->y,
-            color: $this->allocateColor($image, ColorConverter::toHex($line->block->color)),
+            color: $this->allocateColor($image, $line->block->color),
             font_filename: $line->fontPath,
             text: $line->text,
         );
@@ -32,14 +32,14 @@ final readonly class Writer
         }
     }
 
-    public function allocateColor(GdImage $image, string $hex): int
+    private function allocateColor(GdImage $image, string $color): int
     {
-        $color = imagecolorallocate($image, ...ColorConverter::hexToRgb($hex));
+        $allocated = imagecolorallocate($image, ...ColorConverter::toRgb($color));
 
-        if ($color === false) {
+        if ($allocated === false) {
             throw new RenderFailure('Failed to allocate color');
         }
 
-        return $color;
+        return $allocated;
     }
 }

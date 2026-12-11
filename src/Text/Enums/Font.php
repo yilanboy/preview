@@ -29,8 +29,8 @@ enum Font: string
     }
 
     /**
-     * SHA-256 of the file in fonts/ at the commit FontStorage downloads from.
-     * Update together with that commit whenever a font file changes.
+     * SHA-256 of the file in fonts/ at the release tag FontStorage downloads from.
+     * Update together with that tag whenever a font file changes.
      */
     public function sha256(): string
     {

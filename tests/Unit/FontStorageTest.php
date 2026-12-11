@@ -17,7 +17,7 @@ afterEach(function () {
  * @param  list<string>  $responses
  * @return array{url: string, process: resource}
  */
-function startMockHttpServer(array $responses): array
+function start_mock_http_server(array $responses): array
 {
     $script = <<<'PHP'
         $responses = json_decode(stream_get_contents(STDIN), true);
@@ -76,7 +76,7 @@ function startMockHttpServer(array $responses): array
  * @param  list<array{response: string, delayMs?: int}>  $responses
  * @return array{url: string, stop: Closure(): int}
  */
-function startCountingHttpServer(array $responses): array
+function start_counting_http_server(array $responses): array
 {
     $script = <<<'PHP'
         $config = json_decode((string) fgets(STDIN), true);
@@ -246,7 +246,7 @@ it('allows setting a custom storage path', function () {
 });
 
 it('defaults to jsdelivr CDN for base URL', function () {
-    expect(FontStorage::getBaseUrl())->toBe('https://cdn.jsdelivr.net/gh/yilanboy/preview@bf95a2d8850db1add91612a492983b87b7bf463b/fonts');
+    expect(FontStorage::getBaseUrl())->toBe('https://cdn.jsdelivr.net/gh/yilanboy/preview@2.5.0/fonts');
 });
 
 it('allows setting a custom base URL', function () {
@@ -402,7 +402,7 @@ it('throws RenderFailure and cleans up when HTTP response body is shorter than C
 
     $response = "HTTP/1.1 200 OK\r\n"."Content-Length: {$expectedLength}\r\n"."Connection: close\r\n\r\n".$truncated;
 
-    $server = startMockHttpServer([$response]);
+    $server = start_mock_http_server([$response]);
     $storageDir = sys_get_temp_dir().'/preview-storage-http-trunc-'.bin2hex(random_bytes(4));
 
     FontStorage::setStoragePath($storageDir);
@@ -429,7 +429,7 @@ it('throws RenderFailure and cleans up when close-delimited HTTP response is tru
     // No Content-Length header — relies on the checksum rejecting the partial body.
     $response = "HTTP/1.1 200 OK\r\n"."Connection: close\r\n\r\n".$truncated;
 
-    $server = startMockHttpServer([$response]);
+    $server = start_mock_http_server([$response]);
     $storageDir = sys_get_temp_dir().'/preview-storage-http-close-trunc-'.bin2hex(random_bytes(4));
 
     FontStorage::setStoragePath($storageDir);
@@ -451,7 +451,7 @@ it('throws RenderFailure and cleans up when close-delimited HTTP response is tru
 it('throws RenderFailure and cleans up when HTTP server returns an error status', function () {
     $response = "HTTP/1.1 404 Not Found\r\n"."Content-Length: 9\r\n"."Connection: close\r\n\r\n".'Not Found';
 
-    $server = startMockHttpServer([$response]);
+    $server = start_mock_http_server([$response]);
     $storageDir = sys_get_temp_dir().'/preview-storage-http-404-'.bin2hex(random_bytes(4));
 
     FontStorage::setStoragePath($storageDir);
@@ -480,7 +480,7 @@ it('follows HTTP redirects and caches the downloaded font', function () {
 
     $ok = "HTTP/1.1 200 OK\r\n"."Content-Length: {$fontLength}\r\n"."Connection: close\r\n\r\n".$fontBytes;
 
-    $server = startMockHttpServer([$redirect, $ok]);
+    $server = start_mock_http_server([$redirect, $ok]);
     $storageDir = sys_get_temp_dir().'/preview-storage-http-redir-'.bin2hex(random_bytes(4));
 
     FontStorage::setStoragePath($storageDir);
@@ -510,7 +510,7 @@ it('prevents concurrent processes from downloading the same font more than once 
     $ok = "HTTP/1.1 200 OK\r\n"."Content-Length: {$fontLength}\r\n"."Connection: close\r\n\r\n".$fontBytes;
 
     // Delay response slightly so all concurrent workers overlap on the cold cache.
-    $server = startCountingHttpServer([
+    $server = start_counting_http_server([
         ['response' => $ok, 'delayMs' => 150],
     ]);
     $storageDir = sys_get_temp_dir().'/preview-storage-concurrent-'.bin2hex(random_bytes(4));
@@ -566,7 +566,7 @@ it('allows a waiting process to download the font if the first process fails', f
     $error = "HTTP/1.1 500 Internal Server Error\r\n"."Content-Length: 5\r\n"."Connection: close\r\n\r\n".'Error';
     $ok = "HTTP/1.1 200 OK\r\n"."Content-Length: {$fontLength}\r\n"."Connection: close\r\n\r\n".$fontBytes;
 
-    $server = startCountingHttpServer([
+    $server = start_counting_http_server([
         ['response' => $error, 'delayMs' => 150],
         ['response' => $ok],
     ]);
@@ -737,13 +737,16 @@ it('downloads all fonts concurrently and leaves no temporary or lock files', fun
 
         foreach (Font::cases() as $font) {
             $target = $storageDir.'/'.$font->value;
-            expect(is_file($target))->toBeTrue()
+            expect(is_file($target))
+                ->toBeTrue()
                 ->and(hash_file('sha256', $target))
                 ->toBe(hash_file('sha256', $sourceDir.'/'.$font->value));
         }
 
-        expect(glob($storageDir.'/*.tmp.*'))->toBeEmpty()
-            ->and(glob($storageDir.'/*.lock'))->toBeEmpty();
+        expect(glob($storageDir.'/*.tmp.*'))
+            ->toBeEmpty()
+            ->and(glob($storageDir.'/*.lock'))
+            ->toBeEmpty();
     } finally {
         foreach (Font::cases() as $font) {
             if (is_file($storageDir.'/'.$font->value)) {
@@ -773,8 +776,10 @@ it('throws RenderFailure and cleans up all temporary files when downloadAll fail
     try {
         expect(fn () => FontStorage::downloadAll())
             ->toThrow(RenderFailure::class, 'Failed to download font')
-            ->and(glob($storageDir.'/*.tmp.*'))->toBeEmpty()
-            ->and(glob($storageDir.'/*.lock'))->toBeEmpty();
+            ->and(glob($storageDir.'/*.tmp.*'))
+            ->toBeEmpty()
+            ->and(glob($storageDir.'/*.lock'))
+            ->toBeEmpty();
     } finally {
         foreach (glob($storageDir.'/*') ?: [] as $leftover) {
             if (is_file($leftover)) {

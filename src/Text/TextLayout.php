@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace Yilanboy\Preview\Text;
 
 use Yilanboy\Preview\Text\Data\MeasuredBlock;
-use Yilanboy\Preview\Text\Data\MeasuredLine;
 use Yilanboy\Preview\Text\Data\PositionedLine;
 
 final readonly class TextLayout
 {
     private const float GD_DPI_SCALE = 96 / 72;
+
+    private const float BLOCK_GAP_RATIO = 0.6;
 
     public function __construct(
         private LineWrapper $lineWrapper = new LineWrapper,
@@ -39,31 +40,6 @@ final readonly class TextLayout
         }
 
         return $placed;
-    }
-
-    /**
-     * Wrap the text to multiple lines based on the maximum width.
-     *
-     * @return array<int, MeasuredLine>
-     */
-    public function wrapText(
-        string $text,
-        int $fontSize,
-        string $fontPath,
-        int $maxWidth,
-    ): array {
-        return $this->lineWrapper->wrap($text, $fontSize, $fontPath, $maxWidth);
-    }
-
-    /**
-     * Calculate the width of the text image.
-     */
-    public function calculateLineWidth(
-        string $text,
-        int $fontSize,
-        string $fontPath,
-    ): int {
-        return $this->lineWrapper->measureWidth($text, $fontSize, $fontPath);
     }
 
     private function measure(TextBlock $block, int $width, int $margin): MeasuredBlock
@@ -100,7 +76,7 @@ final readonly class TextLayout
     {
         $heights = array_sum(array_map(static fn (MeasuredBlock $m): int => $m->height, $positionGroup));
         $gaps = array_sum(array_map(
-            static fn (MeasuredBlock $m): int => intval($m->block->fontSizePixels() * 0.6),
+            static fn (MeasuredBlock $m): int => intval($m->block->fontSizePixels() * self::BLOCK_GAP_RATIO),
             array_slice($positionGroup, 0, -1),
         ));
 
@@ -109,7 +85,7 @@ final readonly class TextLayout
 
         foreach ($positionGroup as $measured) {
             array_push($placed, ...$this->placeBlock($measured, $cursorY, $width, $margin));
-            $cursorY += $measured->height + intval($measured->block->fontSizePixels() * 0.6);
+            $cursorY += $measured->height + intval($measured->block->fontSizePixels() * self::BLOCK_GAP_RATIO);
         }
 
         return $placed;

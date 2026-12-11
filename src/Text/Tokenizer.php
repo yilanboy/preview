@@ -15,7 +15,7 @@ final readonly class Tokenizer
     /**
      * Tokenize a string into the smallest units at which a line may wrap.
      *
-     * Each token is one unbreakable chunk for wrapText():
+     * Each token is one unbreakable chunk for LineWrapper::wrap():
      *  - Non-CJK word characters (Latin, accented letters, Cyrillic, digits, underscores)
      *    group into whole words (wrap between words).
      *  - CJK scripts (Han, Hiragana, Katakana, Hangul, Bopomofo) split per grapheme

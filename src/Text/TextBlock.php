@@ -37,9 +37,7 @@ final readonly class TextBlock
             throw new InvalidInput('TextBlock text cannot be empty');
         }
 
-        if (! ColorConverter::isValidColor($color)) {
-            throw new InvalidInput("Invalid color: {$color}");
-        }
+        ColorConverter::toRgb($color);
 
         if (is_int($fontSize) && $fontSize < 1) {
             throw new InvalidInput('Font size must be at least 1');

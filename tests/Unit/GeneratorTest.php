@@ -142,7 +142,8 @@ it('does not leak an output buffer when rendering fails in bytes', function () {
     $levelBefore = ob_get_level();
 
     $generator = new Generator(
-        background: new class implements Background {
+        background: new class implements Background
+        {
             public function draw(GdImage $image, int $width, int $height): void
             {
                 throw new RenderFailure('Background failure');
@@ -174,7 +175,10 @@ it('throws RenderFailure instead of leaking PHP warnings when save path is inval
 
         expect($caught)
             ->toBeInstanceOf(RenderFailure::class)
-            ->toBeInstanceOf(PreviewException::class);
+            ->toBeInstanceOf(PreviewException::class)
+            ->and($caught?->getMessage())
+            ->toContain('Failed to write image in PNG format')
+            ->toContain('Failed to open stream');
     } finally {
         restore_error_handler();
     }
