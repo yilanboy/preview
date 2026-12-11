@@ -156,3 +156,18 @@ it('invalidates cached metrics when the font file at the same path is replaced',
         @unlink($path);
     }
 });
+
+it('parses valid TrueType and OpenType fonts and reuses cached metrics', function (string $fontPath) {
+    $reader = new FontReader;
+    $first = $reader->parseLineMetrics($fontPath);
+    $second = $reader->parseLineMetrics($fontPath);
+
+    expect($first->unitsPerEm)->toBeGreaterThan(0)
+        ->and($first->ascender)->toBeGreaterThan(0)
+        ->and($first->descender)->toBeLessThan(0)
+        ->and($first->lineGap)->toBeGreaterThanOrEqual(0)
+        ->and($second)->toBe($first);
+})->with([
+    'TrueType (.ttf)' => [__DIR__.'/../../Fixtures/fonts/inter-regular.ttf'],
+    'OpenType (.otf)' => [__DIR__.'/../../Fixtures/fonts/inter-regular.otf'],
+]);
