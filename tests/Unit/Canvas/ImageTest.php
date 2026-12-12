@@ -59,7 +59,7 @@ it('throws when opacity is above 1', function () {
 it('throws when the tint color is invalid', function () {
     $fixture = __DIR__.'/../../Fixtures/images/snapshot.png';
     new Image($fixture, tint: 'not-a-color');
-})->throws(InvalidInput::class, 'Invalid color: not-a-color');
+})->throws(InvalidInput::class, 'Invalid tint color: not-a-color');
 
 it('decodes the source image only once across draws', function () {
     $tmp = tempPath();
@@ -98,8 +98,10 @@ it('preserves tint color in transparent areas across all fit modes when opacity 
 
         new Image($srcPath, fit: $fit, opacity: 0.5, tint: '#ffffff')->draw($canvas, 40, 40);
 
-        expect(samplePixelRgb($canvas, 5, 5))->toBe([255, 255, 255])
-            ->and(samplePixelRgb($canvas, 20, 20))->toBe([255, 255, 255]);
+        expect(samplePixelRgb($canvas, 5, 5))
+            ->toBe([255, 255, 255])
+            ->and(samplePixelRgb($canvas, 20, 20))
+            ->toBe([255, 255, 255]);
     } finally {
         @unlink($srcPath);
     }
@@ -123,7 +125,9 @@ it('preserves colored tint in transparent areas when opacity < 1.0', function ()
     }
 });
 
-it('blends semi-transparent pixels accurately over tint across all fit modes when opacity < 1.0', function (ImageFit $fit) {
+it('blends semi-transparent pixels accurately over tint across all fit modes when opacity < 1.0', function (
+    ImageFit $fit,
+) {
     $srcPath = createPngWithAlpha(20, 20, 255, 0, 0, 64);
 
     try {
@@ -137,9 +141,14 @@ it('blends semi-transparent pixels accurately over tint across all fit modes whe
 
         [$r, $g, $b] = samplePixelRgb($canvas, 20, 20);
 
-        expect($r)->toBe(255)
-            ->and($g)->toBeGreaterThanOrEqual(190)->toBeLessThanOrEqual(193)
-            ->and($b)->toBeGreaterThanOrEqual(190)->toBeLessThanOrEqual(193);
+        expect($r)
+            ->toBe(255)
+            ->and($g)
+            ->toBeGreaterThanOrEqual(190)
+            ->toBeLessThanOrEqual(193)
+            ->and($b)
+            ->toBeGreaterThanOrEqual(190)
+            ->toBeLessThanOrEqual(193);
     } finally {
         @unlink($srcPath);
     }
@@ -159,9 +168,14 @@ it('blends opaque pixels with tint across all fit modes when opacity < 1.0', fun
 
         [$r, $g, $b] = samplePixelRgb($canvas, 20, 20);
 
-        expect($r)->toBe(255)
-            ->and($g)->toBeGreaterThanOrEqual(127)->toBeLessThanOrEqual(128)
-            ->and($b)->toBeGreaterThanOrEqual(127)->toBeLessThanOrEqual(128);
+        expect($r)
+            ->toBe(255)
+            ->and($g)
+            ->toBeGreaterThanOrEqual(127)
+            ->toBeLessThanOrEqual(128)
+            ->and($b)
+            ->toBeGreaterThanOrEqual(127)
+            ->toBeLessThanOrEqual(128);
     } finally {
         @unlink($srcPath);
     }
@@ -190,15 +204,23 @@ it('renders extreme aspect ratio images consistently with Contain at full and pa
         new Image($srcPath, fit: ImageFit::Contain, opacity: 1.0, tint: '#000000')->draw($opaqueCanvas, 100, 100);
         new Image($srcPath, fit: ImageFit::Contain, opacity: 0.5, tint: '#ffffff')->draw($partialCanvas, 100, 100);
 
-        expect(samplePixelRgb($opaqueCanvas, 50, 49))->toBe([255, 0, 0])
-            ->and(samplePixelRgb($opaqueCanvas, 50, 0))->toBe([0, 0, 0]);
+        expect(samplePixelRgb($opaqueCanvas, 50, 49))
+            ->toBe([255, 0, 0])
+            ->and(samplePixelRgb($opaqueCanvas, 50, 0))
+            ->toBe([0, 0, 0]);
 
         [$r, $g, $b] = samplePixelRgb($partialCanvas, 50, 49);
 
-        expect($r)->toBe(255)
-            ->and($g)->toBeGreaterThanOrEqual(127)->toBeLessThanOrEqual(128)
-            ->and($b)->toBeGreaterThanOrEqual(127)->toBeLessThanOrEqual(128)
-            ->and(samplePixelRgb($partialCanvas, 50, 0))->toBe([255, 255, 255]);
+        expect($r)
+            ->toBe(255)
+            ->and($g)
+            ->toBeGreaterThanOrEqual(127)
+            ->toBeLessThanOrEqual(128)
+            ->and($b)
+            ->toBeGreaterThanOrEqual(127)
+            ->toBeLessThanOrEqual(128)
+            ->and(samplePixelRgb($partialCanvas, 50, 0))
+            ->toBe([255, 255, 255]);
     } finally {
         @unlink($srcPath);
     }
@@ -241,9 +263,14 @@ it('crops the centered visible source band in Cover mode without oversized buffe
         foreach ([[5, 5], [20, 20], [35, 35]] as [$x, $y]) {
             [$r, $g, $b] = samplePixelRgb($canvas, $x, $y);
 
-            expect($r)->toBeGreaterThanOrEqual(127)->toBeLessThanOrEqual(128)
-                ->and($g)->toBe(255)
-                ->and($b)->toBeGreaterThanOrEqual(127)->toBeLessThanOrEqual(128);
+            expect($r)
+                ->toBeGreaterThanOrEqual(127)
+                ->toBeLessThanOrEqual(128)
+                ->and($g)
+                ->toBe(255)
+                ->and($b)
+                ->toBeGreaterThanOrEqual(127)
+                ->toBeLessThanOrEqual(128);
         }
     } finally {
         @unlink($srcPath);
@@ -289,9 +316,14 @@ it('preserves tile alignment and transparency at both partial and full opacity',
         foreach ([[2, 2], [12, 12], [22, 22], [32, 2]] as [$x, $y]) {
             [$r, $g, $b] = samplePixelRgb($partialCanvas, $x, $y);
 
-            expect($r)->toBe(255)
-                ->and($g)->toBeGreaterThanOrEqual(127)->toBeLessThanOrEqual(128)
-                ->and($b)->toBeGreaterThanOrEqual(127)->toBeLessThanOrEqual(128);
+            expect($r)
+                ->toBe(255)
+                ->and($g)
+                ->toBeGreaterThanOrEqual(127)
+                ->toBeLessThanOrEqual(128)
+                ->and($b)
+                ->toBeGreaterThanOrEqual(127)
+                ->toBeLessThanOrEqual(128);
         }
 
         foreach ([[7, 2], [17, 12], [27, 22]] as [$x, $y]) {
@@ -307,10 +339,14 @@ it('preserves tile alignment and transparency at both partial and full opacity',
         imagefill($opaqueCanvas, 0, 0, $blue);
         new Image($srcPath, fit: ImageFit::Tile, opacity: 1.0)->draw($opaqueCanvas, 35, 25);
 
-        expect(samplePixelRgb($opaqueCanvas, 2, 2))->toBe([255, 0, 0])
-            ->and(samplePixelRgb($opaqueCanvas, 12, 12))->toBe([255, 0, 0])
-            ->and(samplePixelRgb($opaqueCanvas, 7, 2))->toBe([0, 0, 255])
-            ->and(samplePixelRgb($opaqueCanvas, 17, 12))->toBe([0, 0, 255]);
+        expect(samplePixelRgb($opaqueCanvas, 2, 2))
+            ->toBe([255, 0, 0])
+            ->and(samplePixelRgb($opaqueCanvas, 12, 12))
+            ->toBe([255, 0, 0])
+            ->and(samplePixelRgb($opaqueCanvas, 7, 2))
+            ->toBe([0, 0, 255])
+            ->and(samplePixelRgb($opaqueCanvas, 17, 12))
+            ->toBe([0, 0, 255]);
     } finally {
         @unlink($srcPath);
     }
@@ -352,9 +388,12 @@ it('satisfies the alpha x opacity compositing law across randomized inputs', fun
             $expectedG = (int) round(($eff * $srcG) + ((1.0 - $eff) * $tintG));
             $expectedB = (int) round(($eff * $srcB) + ((1.0 - $eff) * $tintB));
 
-            expect(abs($actualR - $expectedR))->toBeLessThanOrEqual(3)
-                ->and(abs($actualG - $expectedG))->toBeLessThanOrEqual(3)
-                ->and(abs($actualB - $expectedB))->toBeLessThanOrEqual(3);
+            expect(abs($actualR - $expectedR))
+                ->toBeLessThanOrEqual(3)
+                ->and(abs($actualG - $expectedG))
+                ->toBeLessThanOrEqual(3)
+                ->and(abs($actualB - $expectedB))
+                ->toBeLessThanOrEqual(3);
         } finally {
             @unlink($srcPath);
         }

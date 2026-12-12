@@ -35,7 +35,9 @@ final class Image implements Background
             throw new InvalidInput("Invalid background image: {$path}");
         }
 
-        ColorConverter::toRgb($tint);
+        if (! ColorConverter::isValidColor($tint)) {
+            throw new InvalidInput("Invalid tint color: {$tint}");
+        }
     }
 
     public function draw(GdImage $image, int $width, int $height): void

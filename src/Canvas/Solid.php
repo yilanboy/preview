@@ -6,6 +6,7 @@ namespace Yilanboy\Preview\Canvas;
 
 use GdImage;
 use Yilanboy\Preview\ColorConverter;
+use Yilanboy\Preview\Exceptions\InvalidInput;
 use Yilanboy\Preview\Exceptions\RenderFailure;
 
 final readonly class Solid implements Background
@@ -13,7 +14,9 @@ final readonly class Solid implements Background
     public function __construct(
         public string $color,
     ) {
-        ColorConverter::toRgb($color);
+        if (! ColorConverter::isValidColor($color)) {
+            throw new InvalidInput("Invalid color: {$color}");
+        }
     }
 
     public function draw(GdImage $image, int $width, int $height): void
